@@ -14,6 +14,9 @@ import java.net.Socket;
  * 释放并拉起独立翻译代理（Java 17 进程）。
  */
 public class ProxyLauncher {
+    /** 官网下载页（含镜像 / 代理加速入口）。3.0.37 起写进缺组件提示。 */
+    private static final String DOWNLOAD_PAGE = "https://xiaopingzai.github.io/LegacyBridge/";
+
 
     private final JavaPlugin plugin;
     private final String javaPath;
@@ -365,7 +368,7 @@ public class ProxyLauncher {
     }
 
     /**
-     * 3.0.36 起插件本身不再内嵌 ViaProxy.jar 与 LegacyBridge-Proxy.jar（57 MB），改为单独下载的组件。
+     * 3.0.37 起缺组件提示改为读取插件版本并从官网下载页取组件；3.0.36 起插件本身不再内嵌 ViaProxy.jar 与 LegacyBridge-Proxy.jar（57 MB），改为单独下载的组件。
      * 查找顺序：目标位置 -> 数据目录根下的同名文件 -> 数据目录根下的 LegacyBridge-*-Proxy.jar / *-ViaProxy.jar
      * -> 旧版内嵌资源（仅旧构建里有）。找到后复制到 target，目标位置已存在则直接使用。
      */
@@ -411,9 +414,14 @@ public class ProxyLauncher {
             in.close();
             return;
         }
+        String ver = plugin.getDescription().getVersion();
         throw new IllegalStateException(Messages.t(
-                "缺少组件 " + name + "：请到 Release 下载 LegacyBridge-3.0.36-" + human + ".jar，放到 " + dataDir.getPath() + " 后重启服务端",
-                "Missing component " + name + ": download LegacyBridge-3.0.36-" + human + ".jar from the Release page into " + dataDir.getPath() + " and restart"));
+                "缺少组件 " + name + "：请到 " + DOWNLOAD_PAGE + " 下载 LegacyBridge-" + ver + "-" + human + ".jar"
+                        + "（站内有豆包 CDN 镜像与 GitHub 代理两条加速通道），放到 " + dataDir.getPath()
+                        + " 后重启服务端。如果目录里已有旧版本的组件也可直接用，文件名不限，只需以 -" + human + ".jar 结尾",
+                "Missing component " + name + ": download LegacyBridge-" + ver + "-" + human + ".jar from "
+                        + DOWNLOAD_PAGE + " into " + dataDir.getPath() + " and restart. An older component ending with -"
+                        + human + ".jar already in that folder can be reused as well"));
     }
 
     private static void copyFile(File src, File dst) throws Exception {
