@@ -23,6 +23,21 @@ plugins/
 - 不需要另装 ViaVersion / ViaBackwards 插件；面板仍然只放行服务端主端口，组件只监听 `127.0.0.1`。
 - 缺少组件时插件会停用，并在控制台写明缺哪个文件、放到哪里。
 
+## 下载（国内镜像）
+
+GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release 完全一致（MD5 相同）：
+
+- 插件本体（五个核心内容相同，按自己用的核心选一个）：
+  - Paper：https://aka.doubaocdn.com/s/plFnEL8ILR
+  - Spigot：https://aka.doubaocdn.com/s/xJsNn09dBR
+  - CraftBukkit：https://aka.doubaocdn.com/s/SEHdVxIyZ8
+  - Purpur：https://aka.doubaocdn.com/s/4qsgfGBHU4
+  - Folia：https://aka.doubaocdn.com/s/1mWrJRI6eV
+- 翻译核心 `LegacyBridge-3.0.36-Proxy.jar`（8.0 MB）：https://aka.doubaocdn.com/s/C12gn5iuiL
+- ViaProxy 组件 `LegacyBridge-3.0.36-ViaProxy.jar`（53.0 MB）：https://aka.doubaocdn.com/s/0gkuWTwGxY
+- 完整包 `LegacyBridge-3.0.36-Full.zip`（56.6 MB）：https://aka.doubaocdn.com/s/ifz5jIpPGG
+- 源码 `LegacyBridge-3.0.36-source.zip`（59.0 MB）：https://aka.doubaocdn.com/s/rrlzDriNNA
+
 ## 它做什么
 
 - 只装插件 + 两个组件，老客户端照旧连原来的服务器地址和端口。
