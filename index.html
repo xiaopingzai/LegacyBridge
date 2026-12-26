@@ -324,7 +324,7 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
     </nav>
     <a class="btn btn-primary btn-sm" href="#download">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
-      下载 3.0.38
+      下载 3.0.39
     </a>
   </header>
 
@@ -334,7 +334,7 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
       <h1>老版本客户端直连新服，看得见 y&lt;0 和 y&gt;255 的方块</h1>
       <p class="hero-sub">LegacyBridge 让 Beta 1.7.3 到 1.16.5 的客户端，直接连 1.21.11 服务端原来的端口。插件本体只有 51 KB，不再内嵌 Via，缺组件时插件会自己从豆包 CDN 镜像或 GitHub 代理下载；不另开端口，也不用手动启动任何进程。地下的钻石层和高空的绿宝石平台，旧客户端里照常可见。</p>
       <div class="hero-actions">
-        <a class="btn btn-primary" href="https://aka.doubaocdn.com/s/NYNeUfRuC7">
+        <a class="btn btn-primary" href="https://aka.doubaocdn.com/s/9WncLwnSAv">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
           下载 Paper 版
         </a>
@@ -344,9 +344,9 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
         </a>
       </div>
       <div class="hero-meta">
-        <span>v3.0.38</span>
+        <span>v3.0.39</span>
         <span>插件 51 KB</span>
-        <span>MD5 0c78eee2…</span>
+        <span>MD5 ae0d6ffc…</span>
         <span>Paper · Spigot · CraftBukkit · Purpur · Folia</span>
       </div>
     </div>
@@ -493,7 +493,7 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
       <figure class="shot"><img src="assets/shots/1.16.5-low.png" alt="Minecraft 1.16.5 客户端在 LOW 带看到的钻石平台" loading="lazy"><figcaption><b>1.16.5 · LOW 带</b><span>y −38 → 26</span></figcaption></figure>
       <figure class="shot"><img src="assets/shots/1.7.10-high.png" alt="Minecraft 1.7.10 客户端在 HIGH 带按 F3 显示 y=238 的绿宝石平台" loading="lazy"><figcaption><b>1.7.10 · HIGH 带</b><span>F3 y 238</span></figcaption></figure>
     </div>
-    <p class="fine">说明：其它核心（Spigot / Purpur / CraftBukkit / Folia）与 1.17–1.21 客户端本轮未逐项回归；五个核心的 jar 内容完全一致。3.0.38 精简包在 Paper 1.21.11 全新目录只放插件 jar 实测：两个组件自动从豆包 CDN 镜像下载并通过 MD5 校验，1.6.4 客户端进服成功（y −60）。</p>
+    <p class="fine">说明：其它核心（Spigot / Purpur / CraftBukkit / Folia）与 1.17–1.21 客户端本轮未逐项回归；五个核心的 jar 内容完全一致。3.0.39 精简包在 Paper 1.21.11 全新目录只放插件 jar 实测：豆包 CDN 镜像可用时直接下载，镜像不可用时自动切到 GitHub 代理 gh-proxy.com 下载，均通过 MD5 校验并拉起，1.6.4 客户端进服成功（y −60）。</p>
   </section>
 
   <section class="sec" id="via">
@@ -523,7 +523,7 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
         <div class="spec">
           <dt>组件自动下载</dt>
           <dd>缺组件时插件自己下，不用再手动找文件
-            <small><span class="mono">LegacyBridge-3.0.38-Proxy.jar</span>（8.0 MB，翻译核心）和 <span class="mono">LegacyBridge-3.0.38-ViaProxy.jar</span>（53.0 MB，内含 ViaVersion / ViaBackwards 等）缺失时，插件启动会依次从豆包 CDN 镜像、GitHub 加速代理、GitHub 原站自动下载，校验 MD5 后存到 <span class="mono">plugins/LegacyBridge/</span>，再复制到 proxy/ 与 viaproxy/ 并拉起（首次约 1 分钟）。也可以手动放进 <span class="mono">plugins/LegacyBridge/</span>，旧版本组件（文件名以 -Proxy.jar / -ViaProxy.jar 结尾）同样有效；config.yml 的 <span class="mono">auto-download-components: false</span> 可关闭自动下载，<span class="mono">component-download-urls</span> 可指定自己的镜像。内存上限翻译核心 256 MB、ViaProxy 384 MB。</small>
+            <small><span class="mono">LegacyBridge-3.0.39-Proxy.jar</span>（8.0 MB，翻译核心）和 <span class="mono">LegacyBridge-3.0.39-ViaProxy.jar</span>（53.0 MB，内含 ViaVersion / ViaBackwards 等）缺失时，插件启动会依次从豆包 CDN 镜像、GitHub 加速代理、GitHub 原站自动下载，校验 MD5 后存到 <span class="mono">plugins/LegacyBridge/</span>，再复制到 proxy/ 与 viaproxy/ 并拉起（首次约 1 分钟）。豆包 CDN 镜像打不开或卡住（连接 8 秒、30 秒无新数据）会自动切到 GitHub 加速代理 gh-proxy.com，再不行才回 GitHub 原站。也可以手动放进 <span class="mono">plugins/LegacyBridge/</span>，旧版本组件（文件名以 -Proxy.jar / -ViaProxy.jar 结尾）同样有效；config.yml 的 <span class="mono">auto-download-components: false</span> 可关闭自动下载，<span class="mono">component-download-urls</span> 可指定自己的镜像。内存上限翻译核心 256 MB、ViaProxy 384 MB。</small>
           </dd>
         </div>
         <div class="spec">
@@ -548,24 +548,24 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
       <div class="via-side">
       <div class="code via-code" aria-label="首次启动日志摘录">
         <div class="code-head"><span>首次启动 · 控制台摘录</span><span>Paper 1.21.11</span></div>
-        <pre><span class="c">[LegacyBridge]</span> Enabling LegacyBridge v3.0.38
-<span class="c">[LegacyBridge]</span> 缺少组件 LegacyBridge-3.0.38-ViaProxy.jar，正在自动下载：https://aka.doubaocdn.com/s/MQec2IAFO0
+        <pre><span class="c">[LegacyBridge]</span> Enabling LegacyBridge v3.0.39
+<span class="c">[LegacyBridge]</span> 缺少组件 LegacyBridge-3.0.39-ViaProxy.jar，正在自动下载：https://aka.doubaocdn.com/s/MQec2IAFO0
 <span class="c">[LegacyBridge]</span> 下载进度 40/50 MB (79%)
-<span class="c">[LegacyBridge]</span> 组件下载完成并通过 MD5 校验：LegacyBridge-3.0.38-ViaProxy.jar (51711 KB)
-<span class="c">[LegacyBridge]</span> 已载入组件 LegacyBridge-3.0.38-ViaProxy.jar -&gt; ViaProxy.jar
+<span class="c">[LegacyBridge]</span> 组件下载完成并通过 MD5 校验：LegacyBridge-3.0.39-ViaProxy.jar (51711 KB)
+<span class="c">[LegacyBridge]</span> 已载入组件 LegacyBridge-3.0.39-ViaProxy.jar -&gt; ViaProxy.jar
 <span class="c">[LegacyBridge]</span> ViaProxy 已就绪，监听 <span class="v">127.0.0.1:26263</span>
-<span class="c">[LegacyBridge]</span> 组件下载完成并通过 MD5 校验：LegacyBridge-3.0.38-Proxy.jar (7855 KB)
-<span class="c">[LegacyBridge]</span> 已载入组件 LegacyBridge-3.0.38-Proxy.jar -&gt; LegacyBridge-Proxy.jar
+<span class="c">[LegacyBridge]</span> 组件下载完成并通过 MD5 校验：LegacyBridge-3.0.39-Proxy.jar (7855 KB)
+<span class="c">[LegacyBridge]</span> 已载入组件 LegacyBridge-3.0.39-Proxy.jar -&gt; LegacyBridge-Proxy.jar
 <span class="c">[LegacyBridge]</span> 翻译代理已就绪，监听 <span class="v">127.0.0.1:26262</span>
 <span class="c">[LegacyBridge]</span> 接入方式：主端口 26260 单端口分流</pre>
       </div>
       <div class="code via-files" aria-label="首次启动后释放的文件">
         <div class="code-head"><span>只需放 1 个文件与目录结构</span><span>组件自动下载</span></div>
         <pre>plugins/
-├─ LegacyBridge-3.0.38-Paper.jar       <span class="c">插件本体，只放这个</span>
+├─ LegacyBridge-3.0.39-Paper.jar       <span class="c">插件本体，只放这个</span>
 └─ LegacyBridge/                      <span class="c">首次启动自动生成</span>
-   ├─ LegacyBridge-3.0.38-Proxy.jar    <span class="c">自动下载</span>
-   ├─ LegacyBridge-3.0.38-ViaProxy.jar <span class="c">自动下载</span>
+   ├─ LegacyBridge-3.0.39-Proxy.jar    <span class="c">自动下载</span>
+   ├─ LegacyBridge-3.0.39-ViaProxy.jar <span class="c">自动下载</span>
    ├─ proxy/                           <span class="c">自动复制到位</span>
    └─ viaproxy/                        <span class="c">自动复制到位</span></pre>
       </div>
@@ -618,12 +618,12 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
   <section class="sec" id="download">
     <div class="sec-head">
       <div>
-        <h2>下载 3.0.38</h2>
+        <h2>下载 3.0.39</h2>
         <p>只需要下一个插件本体（每个核心 51 KB，内容完全相同，选一个）。两个翻译组件不用手动下：缺的话插件启动时自己会从豆包 CDN 镜像下载；离线安装或想提前放好，再下组件或完整包。</p>
       </div>
-      <span class="sec-coord">v3.0.38 · 2026-12-26</span>
+      <span class="sec-coord">v3.0.39 · 2026-12-26</span>
     </div>
-    <p class="dl-note"><span class="dl-badge">下载加速</span><span>每行的「下载」走豆包 CDN 镜像，国内直连；「代理」走 GitHub 加速代理 gh-proxy.com（第三方，失效可换节点）；「GitHub」是原始来源。三条通道是同一份文件，MD5 一致，完整包和源码同样给了镜像与代理链接。</span></p>
+    <p class="dl-note"><span class="dl-badge">下载加速</span><span>每行的「下载」走豆包 CDN 镜像，国内直连；「代理」走 GitHub 加速代理 gh-proxy.com（第三方，失效可换节点）；「GitHub」是原始来源。如果豆包 CDN 镜像打不开或下不动，直接点同一行的「代理」即可。三条通道是同一份文件，MD5 一致，完整包和源码同样给了镜像与代理链接。</span></p>
     <p class="dl-label">插件本体 · 按自己用的核心选一个</p>
     <div class="table-wrap">
       <table class="dl-table" aria-label="插件本体下载">
@@ -631,11 +631,11 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
           <tr><th>服务端核心</th><th>文件</th><th>大小</th><th>下载</th></tr>
         </thead>
         <tbody>
-          <tr><td class="core">Paper</td><td class="file">LegacyBridge-3.0.38-Paper.jar</td><td class="size">51 KB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/NYNeUfRuC7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-Paper.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-Paper.jar">GitHub</a></td></tr>
-          <tr><td class="core">Spigot</td><td class="file">LegacyBridge-3.0.38-Spigot.jar</td><td class="size">51 KB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/6fMFf22Kbc"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-Spigot.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-Spigot.jar">GitHub</a></td></tr>
-          <tr><td class="core">CraftBukkit</td><td class="file">LegacyBridge-3.0.38-CraftBukkit.jar</td><td class="size">51 KB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/YNHS3v9ps8"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-CraftBukkit.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-CraftBukkit.jar">GitHub</a></td></tr>
-          <tr><td class="core">Purpur</td><td class="file">LegacyBridge-3.0.38-Purpur.jar</td><td class="size">51 KB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/xOl4cSbtya"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-Purpur.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-Purpur.jar">GitHub</a></td></tr>
-          <tr><td class="core">Folia</td><td class="file">LegacyBridge-3.0.38-Folia.jar</td><td class="size">51 KB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/Ol9QK3DNsV"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-Folia.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-Folia.jar">GitHub</a></td></tr>
+          <tr><td class="core">Paper</td><td class="file">LegacyBridge-3.0.39-Paper.jar</td><td class="size">51 KB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/9WncLwnSAv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-Paper.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-Paper.jar">GitHub</a></td></tr>
+          <tr><td class="core">Spigot</td><td class="file">LegacyBridge-3.0.39-Spigot.jar</td><td class="size">51 KB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/lnrkh6oWZ4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-Spigot.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-Spigot.jar">GitHub</a></td></tr>
+          <tr><td class="core">CraftBukkit</td><td class="file">LegacyBridge-3.0.39-CraftBukkit.jar</td><td class="size">51 KB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/467GaMhVBA"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-CraftBukkit.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-CraftBukkit.jar">GitHub</a></td></tr>
+          <tr><td class="core">Purpur</td><td class="file">LegacyBridge-3.0.39-Purpur.jar</td><td class="size">51 KB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/YPP6MDrAq4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-Purpur.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-Purpur.jar">GitHub</a></td></tr>
+          <tr><td class="core">Folia</td><td class="file">LegacyBridge-3.0.39-Folia.jar</td><td class="size">51 KB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/bUIrH6mQy7"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-Folia.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-Folia.jar">GitHub</a></td></tr>
         </tbody>
       </table>
     </div>
@@ -646,18 +646,18 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
           <tr><th>组件</th><th>文件</th><th>大小</th><th>下载</th></tr>
         </thead>
         <tbody>
-          <tr><td class="core">翻译核心</td><td class="file">LegacyBridge-3.0.38-Proxy.jar</td><td class="size">8.0 MB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/ve2yuU6qoE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-Proxy.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-Proxy.jar">GitHub</a></td></tr>
-          <tr><td class="core">ViaProxy</td><td class="file">LegacyBridge-3.0.38-ViaProxy.jar</td><td class="size">53.0 MB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/MQec2IAFO0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-ViaProxy.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-ViaProxy.jar">GitHub</a></td></tr>
+          <tr><td class="core">翻译核心</td><td class="file">LegacyBridge-3.0.39-Proxy.jar</td><td class="size">8.0 MB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/ve2yuU6qoE"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-Proxy.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-Proxy.jar">GitHub</a></td></tr>
+          <tr><td class="core">ViaProxy</td><td class="file">LegacyBridge-3.0.39-ViaProxy.jar</td><td class="size">53.0 MB</td><td class="dl-links"><a class="dl" href="https://aka.doubaocdn.com/s/MQec2IAFO0"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a><a class="dl-alt" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-ViaProxy.jar">代理</a><a class="dl-alt" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-ViaProxy.jar">GitHub</a></td></tr>
         </tbody>
       </table>
     </div>
     <div class="dl-foot">
-      <a class="link-arrow" href="https://aka.doubaocdn.com/s/LIRJvMKa7D">完整包 Full.zip（56.6 MB，国内镜像）<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
-      <a class="link-arrow" href="https://aka.doubaocdn.com/s/XV4zJ0Xcwf">源码 zip（59.0 MB，国内镜像）<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
-      <a class="link-arrow" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-Full.zip">完整包 · 代理加速<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
-      <a class="link-arrow" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.38/LegacyBridge-3.0.38-source.zip">源码 · 代理加速<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+      <a class="link-arrow" href="https://aka.doubaocdn.com/s/rvl1W7gYym">完整包 Full.zip（56.6 MB，国内镜像）<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+      <a class="link-arrow" href="https://aka.doubaocdn.com/s/enWDVmlMPR">源码 zip（59.0 MB，国内镜像）<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+      <a class="link-arrow" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-Full.zip">完整包 · 代理加速<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+      <a class="link-arrow" href="https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.39/LegacyBridge-3.0.39-source.zip">源码 · 代理加速<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
       <a class="link-arrow" href="https://github.com/xiaopingzai/LegacyBridge/releases">GitHub Releases（原始来源）<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
-      <span class="mono">插件 MD5 0c78eee2c0ebafb559e897cb1c8d3ac6</span>
+      <span class="mono">插件 MD5 ae0d6ffc67daa4e1dd467a2197c01caf</span>
     </div>
   </section>
 </div>

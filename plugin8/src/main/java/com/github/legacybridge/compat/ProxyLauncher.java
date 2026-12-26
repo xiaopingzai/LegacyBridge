@@ -448,7 +448,7 @@ public class ProxyLauncher {
     }
 
     /**
-     * 3.0.38：缺少组件时由插件自己下载。依次尝试 config 里的自定义地址、豆包 CDN 镜像、GitHub 加速代理、GitHub 原站；
+     * 3.0.38 起：缺少组件时由插件自己下载。依次尝试 config 里的自定义地址、豆包 CDN 镜像、GitHub 加速代理、GitHub 原站；3.0.39 起连接 8 秒、读取 30 秒无数据即快速切换下一个源；
      * 先写 .part 临时文件，校验大小和 MD5 后再改名，失败不影响已有文件。
      */
     private boolean tryDownloadComponent(String human, File dest) {
@@ -483,8 +483,9 @@ public class ProxyLauncher {
                 URL url = new URL(u);
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(15000);
-                conn.setReadTimeout(120000);
+                conn.setConnectTimeout(8000);
+                // 3.0.39：单次读取超过 30 秒没有新数据就判定该源卡住，立即换下一个源（豆包 CDN 不行就自动走 GitHub 代理）
+                conn.setReadTimeout(30000);
                 conn.setRequestProperty("User-Agent", "LegacyBridge/" + ver);
                 int code = conn.getResponseCode();
                 if (code != 200) {
