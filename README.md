@@ -17,7 +17,7 @@ plugins/
    └─ LegacyBridge-3.0.36-ViaProxy.jar   ← ViaProxy 组件，53.0 MB
 ```
 
-- 不想一个个下：下载 Release 里的 `LegacyBridge-3.0.36-完整包.zip`，解压放好即可。
+- 不想一个个下：下载 Release 里的 `LegacyBridge-3.0.36-Full.zip`（完整包），解压放好即可。
 - 从 3.0.35 升级：目录里已经有这两个组件，直接替换 `plugins/` 里的插件 jar 重启，不用重新下载。
 - 本机需要有 Java 17 以上（翻译核心是单独的 Java 17 进程；服务端本身用 Java 8 也行，在 `config.yml` 的 `java-path` 指到 Java 17 即可）。
 - 不需要另装 ViaVersion / ViaBackwards 插件；面板仍然只放行服务端主端口，组件只监听 `127.0.0.1`。
