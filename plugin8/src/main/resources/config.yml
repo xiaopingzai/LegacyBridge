@@ -1,5 +1,6 @@
 # LegacyBridge 兼容版（服务端核心 Paper / Spigot / CraftBukkit / Purpur 等 1.8.8 - 26.4）
-# 3.0.39 起精简包：翻译组件不内嵌，但缺少时插件会自己下载（连接 8 秒、读取 30 秒无数据即换下一个源）：
+# 3.0.40 起：翻译核心 LegacyBridge-Proxy.jar（8 MB）已内置在插件 jar 里，启动时自动释放，无需下载；
+# 只有 ViaProxy 组件（53 MB）不内置，缺少时插件会自己下载（豆包 CDN 镜像 -> GitHub 代理 -> GitHub 原站，连接 8 秒、读取 30 秒无数据即换下一个源）：
 #   依次尝试下面的 component-download-urls -> 豆包 CDN 镜像 -> GitHub 加速代理 -> GitHub 原站，
 #   下载到 plugins/LegacyBridge/LegacyBridge-<版本>-Proxy.jar 与 -ViaProxy.jar，校验 MD5 后自动载入。
 # plugins/LegacyBridge/ 或 proxy/、viaproxy/ 里已有的组件（旧版本文件名以 -Proxy.jar / -ViaProxy.jar 结尾即可）会直接复用，不会重复下载。

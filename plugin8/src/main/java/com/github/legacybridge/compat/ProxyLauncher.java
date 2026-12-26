@@ -376,9 +376,10 @@ public class ProxyLauncher {
     }
 
     /**
-     * 3.0.38 起本地找不到组件时由插件自动下载（豆包 CDN 镜像 -> GitHub 代理 -> GitHub 原站）；3.0.36 起插件本身不再内嵌 ViaProxy.jar 与 LegacyBridge-Proxy.jar（57 MB）。
+     * 3.0.40 起：翻译核心（LegacyBridge-Proxy.jar，8 MB）重新内置在插件 jar 里，找不到本地文件时直接从 jar 释放；ViaProxy.jar（53 MB）仍不内置，
+     * 缺失时由插件自动下载（豆包 CDN 镜像 -> GitHub 代理 -> GitHub 原站，3.0.39 起连接 8 秒 / 读取 30 秒快速切源）。
      * 查找顺序：目标位置 -> 数据目录根下的同名文件 -> 数据目录根下的 LegacyBridge-*-Proxy.jar / *-ViaProxy.jar
-     * -> 自动下载 -> 旧版内嵌资源（仅旧构建里有）。找到后复制到 target，目标位置已存在则直接使用。
+     * -> 内置资源（翻译核心）-> 自动下载（ViaProxy）。找到后复制到 target，目标位置已存在则直接使用。
      */
     private void locateOrExtract(String name, File target, String human) throws Exception {
         final File dataDir = plugin.getDataFolder();
@@ -412,6 +413,28 @@ public class ProxyLauncher {
             }
             return;
         }
+        // 3.0.40：翻译核心（LegacyBridge-Proxy.jar，8 MB）内置在插件 jar 里，直接释放到目标位置，不需要也不尝试下载
+        InputStream in = plugin.getResource(name);
+        if (in != null) {
+            if (!target.getParentFile().exists() && !target.getParentFile().mkdirs()) {
+                throw new IllegalStateException(Messages.t("无法创建目录 ", "Unable to create directory ") + target.getParentFile());
+            }
+            File tmp = new File(target.getParentFile(), target.getName() + ".tmp");
+            OutputStream out = new FileOutputStream(tmp);
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            out.close();
+            in.close();
+            if (target.exists()) target.delete();
+            if (!tmp.renameTo(target)) {
+                copyFile(tmp, target);
+                tmp.delete();
+            }
+            plugin.getLogger().info(Messages.t("已释放内置组件 ", "Extracted built-in component ") + name + " -> " + target.getName());
+            return;
+        }
+        // 3.0.38：本地找不到组件时自动下载（豆包 CDN 镜像 -> GitHub 代理 -> GitHub 原站），下载到数据目录后载入
         // 3.0.38：本地找不到组件时自动下载（豆包 CDN 镜像 -> GitHub 代理 -> GitHub 原站），下载到数据目录后载入
         String ver0 = plugin.getDescription().getVersion();
         File downloaded = new File(dataDir, "LegacyBridge-" + ver0 + "-" + human + ".jar");
@@ -423,16 +446,6 @@ public class ProxyLauncher {
                 copyFile(downloaded, target);
             }
             plugin.getLogger().info(Messages.t("已载入组件 ", "Loaded component ") + downloaded.getName() + " -> " + target.getName());
-            return;
-        }
-        InputStream in = plugin.getResource(name);
-        if (in != null) {
-            OutputStream out = new FileOutputStream(target);
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            out.close();
-            in.close();
             return;
         }
         String ver = plugin.getDescription().getVersion();
