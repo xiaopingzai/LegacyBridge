@@ -472,73 +472,87 @@ public class ProxyLauncher {
         urls.add("https://aka.doubaocdn.com/s/" + (via ? CDN_VIAPROXY_ID : CDN_PROXY_ID));
         urls.add(PROXY_PREFIX + RELEASE_BASE + ver + "/" + dest.getName());
         urls.add(RELEASE_BASE + ver + "/" + dest.getName());
-        for (String u : urls) {
-            File part = new File(dest.getParentFile(), dest.getName() + ".part");
-            HttpURLConnection conn = null;
-            InputStream in = null;
-            OutputStream out = null;
-            try {
-                plugin.getLogger().info(Messages.t("缺少组件 ", "Component missing, downloading ") + dest.getName()
-                        + Messages.t("，正在自动下载（首次启动会稍慢）：", ", auto-downloading: ") + u);
-                URL url = new URL(u);
-                conn = (HttpURLConnection) url.openConnection();
-                conn.setInstanceFollowRedirects(true);
-                conn.setConnectTimeout(8000);
-                // 3.0.39：单次读取超过 30 秒没有新数据就判定该源卡住，立即换下一个源（豆包 CDN 不行就自动走 GitHub 代理）
-                conn.setReadTimeout(30000);
-                conn.setRequestProperty("User-Agent", "LegacyBridge/" + ver);
-                int code = conn.getResponseCode();
-                if (code != 200) {
-                    plugin.getLogger().warning(Messages.t("下载源返回 HTTP ", "Download source returned HTTP ") + code + " -> " + u);
-                    continue;
-                }
-                long total = -1;
-                try { total = conn.getContentLengthLong(); } catch (Throwable ignored) {}
-                MessageDigest md = MessageDigest.getInstance("MD5");
-                in = new java.io.BufferedInputStream(conn.getInputStream());
-                out = new FileOutputStream(part);
-                byte[] buf = new byte[65536];
-                long got = 0, lastLog = 0;
-                int n;
-                while ((n = in.read(buf)) > 0) {
-                    out.write(buf, 0, n);
-                    md.update(buf, 0, n);
-                    got += n;
-                    if (total > 0 && got - lastLog >= 8L * 1024 * 1024) {
-                        lastLog = got;
-                        plugin.getLogger().info(Messages.t("下载进度 ", "Download progress ") + (got / 1024 / 1024) + "/"
-                                + (total / 1024 / 1024) + " MB (" + (got * 100 / total) + "%)");
+        for (int ui = 0; ui < urls.size(); ui++) {
+            final String u = urls.get(ui);
+            // 3.0.39：GitHub 代理对新发布的 Release 偶尔会先返回一次 404（节点还没缓存），隔 2 秒重试一次再换下一个源
+            final boolean isProxy = u.startsWith(PROXY_PREFIX);
+            final int attempts = isProxy ? 2 : 1;
+            for (int attempt = 1; attempt <= attempts; attempt++) {
+                File part = new File(dest.getParentFile(), dest.getName() + ".part");
+                HttpURLConnection conn = null;
+                InputStream in = null;
+                OutputStream out = null;
+                try {
+                    plugin.getLogger().info(Messages.t("缺少组件 ", "Component missing, downloading ") + dest.getName()
+                            + Messages.t("，正在自动下载（首次启动会稍慢）：", ", auto-downloading: ") + u);
+                    URL url = new URL(u);
+                    conn = (HttpURLConnection) url.openConnection();
+                    conn.setInstanceFollowRedirects(true);
+                    conn.setConnectTimeout(8000);
+                    // 3.0.39：单次读取超过 30 秒没有新数据就判定该源卡住，立即换下一个源（豆包 CDN 不行就自动走 GitHub 代理）
+                    conn.setReadTimeout(30000);
+                    conn.setRequestProperty("User-Agent", "LegacyBridge/" + ver);
+                    int code = conn.getResponseCode();
+                    if (code != 200) {
+                        plugin.getLogger().warning(Messages.t("下载源返回 HTTP ", "Download source returned HTTP ") + code + " -> " + u
+                                + (attempt < attempts ? Messages.t("（2 秒后重试一次）", " (retrying once in 2s)") : ""));
+                        if (attempt < attempts) {
+                            try { Thread.sleep(2000); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+                            continue;
+                        }
+                        continue;
                     }
+                    long total = -1;
+                    try { total = conn.getContentLengthLong(); } catch (Throwable ignored) {}
+                    MessageDigest md = MessageDigest.getInstance("MD5");
+                    in = new java.io.BufferedInputStream(conn.getInputStream());
+                    out = new FileOutputStream(part);
+                    byte[] buf = new byte[65536];
+                    long got = 0, lastLog = 0;
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        out.write(buf, 0, n);
+                        md.update(buf, 0, n);
+                        got += n;
+                        if (total > 0 && got - lastLog >= 8L * 1024 * 1024) {
+                            lastLog = got;
+                            plugin.getLogger().info(Messages.t("下载进度 ", "Download progress ") + (got / 1024 / 1024) + "/"
+                                    + (total / 1024 / 1024) + " MB (" + (got * 100 / total) + "%)");
+                        }
+                    }
+                    out.close(); out = null;
+                    in.close(); in = null;
+                    if (got < 1024L * 1024L) {
+                        plugin.getLogger().warning(Messages.t("下载内容过小，换下一个源：", "Downloaded data too small, trying next source: ") + u);
+                        part.delete();
+                        continue;
+                    }
+                    String hex = toHex(md.digest());
+                    if (expected != null && !expected.equalsIgnoreCase(hex)) {
+                        plugin.getLogger().warning(Messages.t("MD5 校验不一致（期望 ", "MD5 mismatch (expected ") + expected + ", "
+                                + Messages.t("实际 ", "got ") + hex + "），换下一个源：" + u);
+                        part.delete();
+                        continue;
+                    }
+                    if (dest.exists()) dest.delete();
+                    if (!part.renameTo(dest)) {
+                        copyFile(part, dest);
+                        part.delete();
+                    }
+                    plugin.getLogger().info(Messages.t("组件下载完成并通过 MD5 校验：", "Component downloaded and MD5 verified: ")
+                            + dest.getName() + " (" + (got / 1024) + " KB) <- " + u);
+                    return true;
+                } catch (Exception e) {
+                    plugin.getLogger().warning(Messages.t("自动下载失败（", "Auto-download failed (") + u + "）：" + e);
+                    try { if (out != null) out.close(); } catch (Exception ignored) {}
+                    try { if (in != null) in.close(); } catch (Exception ignored) {}
+                    if (part.exists()) part.delete();
+                    if (attempt < attempts) {
+                        try { Thread.sleep(2000); } catch (InterruptedException ie) { Thread.currentThread().interrupt(); }
+                    }
+                } finally {
+                    if (conn != null) conn.disconnect();
                 }
-                out.close(); out = null;
-                in.close(); in = null;
-                if (got < 1024L * 1024L) {
-                    plugin.getLogger().warning(Messages.t("下载内容过小，换下一个源：", "Downloaded data too small, trying next source: ") + u);
-                    part.delete();
-                    continue;
-                }
-                String hex = toHex(md.digest());
-                if (expected != null && !expected.equalsIgnoreCase(hex)) {
-                    plugin.getLogger().warning(Messages.t("MD5 校验不一致（期望 ", "MD5 mismatch (expected ") + expected + ", "
-                            + Messages.t("实际 ", "got ") + hex + "），换下一个源：" + u);
-                    part.delete();
-                    continue;
-                }
-                if (dest.exists()) dest.delete();
-                if (!part.renameTo(dest)) {
-                    copyFile(part, dest);
-                    part.delete();
-                }
-                plugin.getLogger().info(Messages.t("组件下载完成并通过 MD5 校验：", "Component downloaded and MD5 verified: ")
-                        + dest.getName() + " (" + (got / 1024) + " KB) <- " + u);
-                return true;
-            } catch (Exception e) {
-                plugin.getLogger().warning(Messages.t("自动下载失败（", "Auto-download failed (") + u + "）：" + e);
-                try { if (out != null) out.close(); } catch (Exception ignored) {}
-                try { if (in != null) in.close(); } catch (Exception ignored) {}
-                if (part.exists()) part.delete();
-            } finally {
-                if (conn != null) conn.disconnect();
             }
         }
         return false;

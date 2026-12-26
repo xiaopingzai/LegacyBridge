@@ -7,7 +7,7 @@
 
 ## 3.0.39：只放插件 jar，缺的组件插件自己下载
 
-插件本体只有 51 KB，不再内嵌 Via。现在**只需要把插件 jar 放进 `plugins/`**：两个翻译组件缺失时，插件启动会自己依次从豆包 CDN 镜像、GitHub 加速代理、GitHub 原站下载，校验 MD5 后存到 `plugins/LegacyBridge/`，再复制到 `proxy/` 与 `viaproxy/` 并拉起（首次约 1 分钟），不需要你手动找文件或启动任何程序：
+插件本体只有 52 KB，不再内嵌 Via。现在**只需要把插件 jar 放进 `plugins/`**：两个翻译组件缺失时，插件启动会自己依次从豆包 CDN 镜像、GitHub 加速代理、GitHub 原站下载，校验 MD5 后存到 `plugins/LegacyBridge/`，再复制到 `proxy/` 与 `viaproxy/` 并拉起（首次约 1 分钟），不需要你手动找文件或启动任何程序：
 
 ```
 plugins/
@@ -20,7 +20,7 @@ plugins/
 - 离线环境想手动放：两个组件放进 `plugins/LegacyBridge/` 即可（Release 或完整包里的 `LegacyBridge-3.0.39-Proxy.jar`、`LegacyBridge-3.0.39-ViaProxy.jar`）。
 - 从 3.0.35 及以上升级：`plugins/LegacyBridge/` 或 `proxy/`、`viaproxy/` 里已有旧组件（文件名以 `-Proxy.jar` / `-ViaProxy.jar` 结尾即可），直接替换 `plugins/` 里的插件 jar 重启，不会重复下载。
 - `config.yml` 新增 `auto-download-components: true`（设为 `false` 关闭自动下载）与 `component-download-urls: []`（可选，自定义镜像地址，最先尝试）。
-- 自动下载源顺序：自定义地址（若有）→ 豆包 CDN 镜像 → GitHub 加速代理 `gh-proxy.com` → GitHub 原站。豆包 CDN 镜像打不开或卡住（连接 8 秒、30 秒没有新数据）会自动换下一个源，最后才会停用并在控制台写明缺哪个文件、放到哪里。
+- 自动下载源顺序：自定义地址（若有）→ 豆包 CDN 镜像 → GitHub 加速代理 `gh-proxy.com` → GitHub 原站。豆包 CDN 镜像打不开或卡住（连接 8 秒、30 秒没有新数据）会自动换到 GitHub 代理 `gh-proxy.com`（新发布的文件代理偶尔先回 404，会隔 2 秒重试一次），再不行才回 GitHub 原站，全部失败才会停用并在控制台写明缺哪个文件、放到哪里。
 - 本机需要有 Java 17 以上（翻译核心是单独的 Java 17 进程；服务端本身用 Java 8 也行，在 `config.yml` 的 `java-path` 指到 Java 17 即可）。
 - 不需要另装 ViaVersion / ViaBackwards 插件；面板仍然只放行服务端主端口，组件只监听 `127.0.0.1`。
 
@@ -29,15 +29,15 @@ plugins/
 GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release 完全一致（MD5 相同）：
 
 - 插件本体（五个核心内容相同，按自己用的核心选一个）：
-  - Paper：https://aka.doubaocdn.com/s/9WncLwnSAv
-  - Spigot：https://aka.doubaocdn.com/s/lnrkh6oWZ4
-  - CraftBukkit：https://aka.doubaocdn.com/s/467GaMhVBA
-  - Purpur：https://aka.doubaocdn.com/s/YPP6MDrAq4
-  - Folia：https://aka.doubaocdn.com/s/bUIrH6mQy7
+  - Paper：https://aka.doubaocdn.com/s/XZReibuJHy
+  - Spigot：https://aka.doubaocdn.com/s/nvyHETilJf
+  - CraftBukkit：https://aka.doubaocdn.com/s/V6FYzUcvHe
+  - Purpur：https://aka.doubaocdn.com/s/k0AKIvVj1V
+  - Folia：https://aka.doubaocdn.com/s/iWeVtGbSeA
 - 翻译核心 `LegacyBridge-3.0.39-Proxy.jar`（8.0 MB）：https://aka.doubaocdn.com/s/ve2yuU6qoE
 - ViaProxy 组件 `LegacyBridge-3.0.39-ViaProxy.jar`（53.0 MB）：https://aka.doubaocdn.com/s/MQec2IAFO0
-- 完整包 `LegacyBridge-3.0.39-Full.zip`（56.6 MB）：https://aka.doubaocdn.com/s/rvl1W7gYym
-- 源码 `LegacyBridge-3.0.39-source.zip`（59.0 MB）：https://aka.doubaocdn.com/s/enWDVmlMPR
+- 完整包 `LegacyBridge-3.0.39-Full.zip`（56.6 MB）：https://aka.doubaocdn.com/s/0jLoMjeTCT
+- 源码 `LegacyBridge-3.0.39-source.zip`（59.0 MB）：https://aka.doubaocdn.com/s/qqLGycQ0lr
 
 **GitHub 加速代理**：如果豆包 CDN 或 GitHub 都慢，在任意 GitHub 下载链接前加上 `https://gh-proxy.com/` 即可（第三方节点，实测 53 MB 的 ViaProxy 约 8 秒下完，MD5 一致）。例如：
 
