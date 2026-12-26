@@ -1,7 +1,8 @@
 # LegacyBridge 兼容版（服务端核心 Paper / Spigot / CraftBukkit / Purpur 等 1.8.8 - 26.4）
-# 3.0.37 起精简包：翻译组件不内嵌。首次启动前请到官网 https://xiaopingzai.github.io/LegacyBridge/ 下载
-#   LegacyBridge-3.0.37-Proxy.jar 和 LegacyBridge-3.0.37-ViaProxy.jar
-# 放进 plugins/LegacyBridge/ ，插件会自动复制到位并拉起（旧版本组件同名后缀也可复用）。
+# 3.0.38 起精简包：翻译组件不内嵌，但缺少时插件会自己下载：
+#   依次尝试下面的 component-download-urls -> 豆包 CDN 镜像 -> GitHub 加速代理 -> GitHub 原站，
+#   下载到 plugins/LegacyBridge/LegacyBridge-<版本>-Proxy.jar 与 -ViaProxy.jar，校验 MD5 后自动载入。
+# plugins/LegacyBridge/ 或 proxy/、viaproxy/ 里已有的组件（旧版本文件名以 -Proxy.jar / -ViaProxy.jar 结尾即可）会直接复用，不会重复下载。
 # 默认主端口单端口分流：老客户端和现代客户端都连服务端原来的端口。
 # 插件在服务端监听端口最前面识别首包：
 #   老客户端 -> 本机内嵌翻译代理(proxy-port) -> 服务端
@@ -10,6 +11,13 @@
 #
 # 只有主端口注入失败时，才退回 bind-port 独立端口模式。
 # 端口填 0 表示自动；会读取面板分配端口并扫描空闲端口。
+# 缺少组件时是否由插件自动下载（true/false）；服务器完全不能访问外网时可设为 false
+auto-download-components: true
+# 可选：自定义组件下载地址（每行一个，会最先尝试；{file} 换成组件文件名，{version} 换成插件版本）。
+# 留空则只用内置的豆包 CDN 镜像 / GitHub 代理 / GitHub 原站。示例：
+# component-download-urls:
+#   - "https://你的镜像/LegacyBridge-{version}-{file}"
+component-download-urls: []
 bind-port: 0
 # 仅主端口注入失败时使用的备用端口；0=自动
 # 服务端真实端口；0 表示自动读取服务端实际端口

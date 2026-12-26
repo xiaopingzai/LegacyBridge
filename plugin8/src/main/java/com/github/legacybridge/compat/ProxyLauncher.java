@@ -7,15 +7,23 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintWriter;
+import java.net.HttpURLConnection;
 import java.net.InetSocketAddress;
 import java.net.Socket;
+import java.net.URL;
+import java.security.MessageDigest;
 
 /**
  * 释放并拉起独立翻译代理（Java 17 进程）。
  */
 public class ProxyLauncher {
-    /** 官网下载页（含镜像 / 代理加速入口）。3.0.37 起写进缺组件提示。 */
-    private static final String DOWNLOAD_PAGE = "https://xiaopingzai.github.io/LegacyBridge/";
+    /** 3.0.38 起组件自动下载：翻译核心 / ViaProxy 的固定文件（二进制在各版本间不变）及 MD5。 */
+    private static final String CDN_PROXY_ID = "ve2yuU6qoE";
+    private static final String CDN_VIAPROXY_ID = "MQec2IAFO0";
+    private static final String MD5_PROXY = "d41eae2b203ad7a1c3d41177522fbe60";
+    private static final String MD5_VIAPROXY = "c95303947a6eb1b41bfa4f1943ccb1a9";
+    private static final String RELEASE_BASE = "https://github.com/xiaopingzai/LegacyBridge/releases/download/v";
+    private static final String PROXY_PREFIX = "https://gh-proxy.com/";
 
 
     private final JavaPlugin plugin;
@@ -368,9 +376,9 @@ public class ProxyLauncher {
     }
 
     /**
-     * 3.0.37 起缺组件提示改为读取插件版本并从官网下载页取组件；3.0.36 起插件本身不再内嵌 ViaProxy.jar 与 LegacyBridge-Proxy.jar（57 MB），改为单独下载的组件。
+     * 3.0.38 起本地找不到组件时由插件自动下载（豆包 CDN 镜像 -> GitHub 代理 -> GitHub 原站）；3.0.36 起插件本身不再内嵌 ViaProxy.jar 与 LegacyBridge-Proxy.jar（57 MB）。
      * 查找顺序：目标位置 -> 数据目录根下的同名文件 -> 数据目录根下的 LegacyBridge-*-Proxy.jar / *-ViaProxy.jar
-     * -> 旧版内嵌资源（仅旧构建里有）。找到后复制到 target，目标位置已存在则直接使用。
+     * -> 自动下载 -> 旧版内嵌资源（仅旧构建里有）。找到后复制到 target，目标位置已存在则直接使用。
      */
     private void locateOrExtract(String name, File target, String human) throws Exception {
         final File dataDir = plugin.getDataFolder();
@@ -404,6 +412,19 @@ public class ProxyLauncher {
             }
             return;
         }
+        // 3.0.38：本地找不到组件时自动下载（豆包 CDN 镜像 -> GitHub 代理 -> GitHub 原站），下载到数据目录后载入
+        String ver0 = plugin.getDescription().getVersion();
+        File downloaded = new File(dataDir, "LegacyBridge-" + ver0 + "-" + human + ".jar");
+        if (tryDownloadComponent(human, downloaded)) {
+            if (!target.equals(downloaded)) {
+                if (!target.getParentFile().exists() && !target.getParentFile().mkdirs()) {
+                    throw new IllegalStateException(Messages.t("无法创建目录 ", "Unable to create directory ") + target.getParentFile());
+                }
+                copyFile(downloaded, target);
+            }
+            plugin.getLogger().info(Messages.t("已载入组件 ", "Loaded component ") + downloaded.getName() + " -> " + target.getName());
+            return;
+        }
         InputStream in = plugin.getResource(name);
         if (in != null) {
             OutputStream out = new FileOutputStream(target);
@@ -416,12 +437,121 @@ public class ProxyLauncher {
         }
         String ver = plugin.getDescription().getVersion();
         throw new IllegalStateException(Messages.t(
-                "缺少组件 " + name + "：请到 " + DOWNLOAD_PAGE + " 下载 LegacyBridge-" + ver + "-" + human + ".jar"
-                        + "（站内有豆包 CDN 镜像与 GitHub 代理两条加速通道），放到 " + dataDir.getPath()
-                        + " 后重启服务端。如果目录里已有旧版本的组件也可直接用，文件名不限，只需以 -" + human + ".jar 结尾",
-                "Missing component " + name + ": download LegacyBridge-" + ver + "-" + human + ".jar from "
-                        + DOWNLOAD_PAGE + " into " + dataDir.getPath() + " and restart. An older component ending with -"
-                        + human + ".jar already in that folder can be reused as well"));
+                "缺少组件 " + name + "：自动下载失败（已依次尝试豆包 CDN 镜像、GitHub 加速代理、GitHub 原站；也可能是 config.yml 里关闭了 auto-download-components）。"
+                        + "请手动下载 LegacyBridge-" + ver + "-" + human + ".jar 放到 " + dataDir.getPath()
+                        + " 后重启服务端；也可在 config.yml 的 component-download-urls 里填写可用的下载地址。"
+                        + "目录里已有的旧版本组件（文件名以 -" + human + ".jar 结尾）同样可以直接复用",
+                "Missing component " + name + ": automatic download failed (tried Doubao CDN mirror, GitHub proxy and GitHub)."
+                        + " Put LegacyBridge-" + ver + "-" + human + ".jar into " + dataDir.getPath()
+                        + " and restart, or add a working URL to component-download-urls in config.yml."
+                        + " An older component ending with -" + human + ".jar in that folder can be reused as well"));
+    }
+
+    /**
+     * 3.0.38：缺少组件时由插件自己下载。依次尝试 config 里的自定义地址、豆包 CDN 镜像、GitHub 加速代理、GitHub 原站；
+     * 先写 .part 临时文件，校验大小和 MD5 后再改名，失败不影响已有文件。
+     */
+    private boolean tryDownloadComponent(String human, File dest) {
+        if (!plugin.getConfig().getBoolean("auto-download-components", true)) {
+            plugin.getLogger().info(Messages.t("config.yml 已关闭组件自动下载（auto-download-components: false），跳过下载 ",
+                    "Component auto-download disabled in config.yml, skipping ") + dest.getName());
+            return false;
+        }
+        final String ver = plugin.getDescription().getVersion();
+        final boolean via = "ViaProxy".equals(human);
+        final String expected = via ? MD5_VIAPROXY : MD5_PROXY;
+        final java.util.List<String> urls = new java.util.ArrayList<String>();
+        try {
+            for (String u : plugin.getConfig().getStringList("component-download-urls")) {
+                if (u != null && !u.trim().isEmpty()) {
+                    urls.add(u.trim().replace("{file}", dest.getName()).replace("{version}", ver));
+                }
+            }
+        } catch (Exception ignored) {
+        }
+        urls.add("https://aka.doubaocdn.com/s/" + (via ? CDN_VIAPROXY_ID : CDN_PROXY_ID));
+        urls.add(PROXY_PREFIX + RELEASE_BASE + ver + "/" + dest.getName());
+        urls.add(RELEASE_BASE + ver + "/" + dest.getName());
+        for (String u : urls) {
+            File part = new File(dest.getParentFile(), dest.getName() + ".part");
+            HttpURLConnection conn = null;
+            InputStream in = null;
+            OutputStream out = null;
+            try {
+                plugin.getLogger().info(Messages.t("缺少组件 ", "Component missing, downloading ") + dest.getName()
+                        + Messages.t("，正在自动下载（首次启动会稍慢）：", ", auto-downloading: ") + u);
+                URL url = new URL(u);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setInstanceFollowRedirects(true);
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(120000);
+                conn.setRequestProperty("User-Agent", "LegacyBridge/" + ver);
+                int code = conn.getResponseCode();
+                if (code != 200) {
+                    plugin.getLogger().warning(Messages.t("下载源返回 HTTP ", "Download source returned HTTP ") + code + " -> " + u);
+                    continue;
+                }
+                long total = -1;
+                try { total = conn.getContentLengthLong(); } catch (Throwable ignored) {}
+                MessageDigest md = MessageDigest.getInstance("MD5");
+                in = new java.io.BufferedInputStream(conn.getInputStream());
+                out = new FileOutputStream(part);
+                byte[] buf = new byte[65536];
+                long got = 0, lastLog = 0;
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    out.write(buf, 0, n);
+                    md.update(buf, 0, n);
+                    got += n;
+                    if (total > 0 && got - lastLog >= 8L * 1024 * 1024) {
+                        lastLog = got;
+                        plugin.getLogger().info(Messages.t("下载进度 ", "Download progress ") + (got / 1024 / 1024) + "/"
+                                + (total / 1024 / 1024) + " MB (" + (got * 100 / total) + "%)");
+                    }
+                }
+                out.close(); out = null;
+                in.close(); in = null;
+                if (got < 1024L * 1024L) {
+                    plugin.getLogger().warning(Messages.t("下载内容过小，换下一个源：", "Downloaded data too small, trying next source: ") + u);
+                    part.delete();
+                    continue;
+                }
+                String hex = toHex(md.digest());
+                if (expected != null && !expected.equalsIgnoreCase(hex)) {
+                    plugin.getLogger().warning(Messages.t("MD5 校验不一致（期望 ", "MD5 mismatch (expected ") + expected + ", "
+                            + Messages.t("实际 ", "got ") + hex + "），换下一个源：" + u);
+                    part.delete();
+                    continue;
+                }
+                if (dest.exists()) dest.delete();
+                if (!part.renameTo(dest)) {
+                    copyFile(part, dest);
+                    part.delete();
+                }
+                plugin.getLogger().info(Messages.t("组件下载完成并通过 MD5 校验：", "Component downloaded and MD5 verified: ")
+                        + dest.getName() + " (" + (got / 1024) + " KB) <- " + u);
+                return true;
+            } catch (Exception e) {
+                plugin.getLogger().warning(Messages.t("自动下载失败（", "Auto-download failed (") + u + "）：" + e);
+                try { if (out != null) out.close(); } catch (Exception ignored) {}
+                try { if (in != null) in.close(); } catch (Exception ignored) {}
+                if (part.exists()) part.delete();
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }
+        return false;
+    }
+
+    private static String toHex(byte[] bytes) {
+        char[] hex = "0123456789abcdef".toCharArray();
+        char[] out = new char[bytes.length * 2];
+        for (int i = 0; i < bytes.length; i++) {
+            int v = bytes[i] & 0xFF;
+            out[i * 2] = hex[v >>> 4];
+            out[i * 2 + 1] = hex[v & 0x0F];
+        }
+        return new String(out);
     }
 
     private static void copyFile(File src, File dst) throws Exception {
