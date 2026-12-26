@@ -1,0 +1,21 @@
+# LegacyBridge 兼容版（服务端核心 Paper / Spigot / CraftBukkit / Purpur 等 1.8.8 - 26.4）
+# 默认主端口单端口分流：老客户端和现代客户端都连服务端原来的端口。
+# 插件在服务端监听端口最前面识别首包：
+#   老客户端 -> 本机内嵌翻译代理(proxy-port) -> 服务端
+#   现代客户端 -> 原服务端管线
+# 面板只放行一个主端口即可，不需要再开放 25574 之类的第二端口。
+#
+# 只有主端口注入失败时，才退回 bind-port 独立端口模式。
+# 端口填 0 表示自动；会读取面板分配端口并扫描空闲端口。
+bind-port: 0
+# 仅主端口注入失败时使用的备用端口；0=自动
+# 服务端真实端口；0 表示自动读取服务端实际端口
+server-port: 0
+# 内嵌翻译代理监听端口（本机回环，无需对外开放）；0=自动
+proxy-port: 0
+# 运行翻译代理所用的 Java 17+ 可执行文件；留空则使用 PATH 里的 java
+java-path: ""
+
+# 控制台日志语言：zh_CN / en_US / en_GB / bilingual / auto
+# 中文 / American English / British English / 中英双语 / 跟随系统
+language: zh_CN

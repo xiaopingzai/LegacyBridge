@@ -1,0 +1,12 @@
+*.jar
+*.class
+*.log
+*.zip
+target/
+out/
+out2/
+build/
+run/
+.cache/
+__pycache__/
+.DS_Store

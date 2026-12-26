@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LegacyBridge — 老客户端直连新服，看得见 y&lt;0 与 y&gt;255 的方块</title>
+<meta name="description" content="LegacyBridge 是 Minecraft 服务端插件：Beta 1.7.3 到 1.16.5 的客户端直连 1.21.11 服务端原端口，y&lt;0 与 y&gt;255 的方块按两条高度带映射到 0–255。单插件 jar，不另开端口。">
+<link rel="icon" href="assets/mark.svg" type="image/svg+xml">
+<style>
+@font-face {
+  font-family: "Noto Sans SC";
+  src: url("assets/fonts/noto-sans-sc.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("assets/fonts/jetbrains-mono.woff2") format("woff2");
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --stone-950: #0c0c0d;
+  --stone-900: #121213;
+  --stone-850: #17171a;
+  --stone-800: #1d1d21;
+  --stone-700: #27272c;
+  --ink: #ecebe6;
+  --ink-2: #a9a7a0;
+  --ink-3: #807e77;
+  --line: rgba(236, 235, 230, 0.09);
+  --line-strong: rgba(236, 235, 230, 0.18);
+  --amber: #e2a244;
+  --amber-ink: #1c1509;
+  --diamond: #6fd3d8;
+  --emerald: #5cc98a;
+  --positive: #58c08c;
+  --sans: "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--stone-900);
+  color: var(--ink);
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.7;
+  line-break: strict;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; border-radius: 6px; }
+
+.mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+.wrap { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+
+/* ---------- nav ---------- */
+.nav {
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+}
+.brand { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+.brand svg { display: block; }
+.nav-links { display: flex; align-items: center; gap: 28px; font-size: 14px; color: var(--ink-2); }
+.nav-links a { padding: 6px 0; transition: color .16s var(--ease); }
+.nav-links a:hover { color: var(--ink); }
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 8px;
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color .16s var(--ease), border-color .16s var(--ease), color .16s var(--ease), transform .1s var(--ease);
+}
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: var(--ink); color: var(--stone-950); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6); }
+.btn-primary:hover { background: #ffffff; }
+.btn-ghost { background: var(--stone-800); color: var(--ink); border: 1px solid var(--line-strong); }
+.btn-ghost:hover { background: var(--stone-700); }
+.btn-sm { height: 34px; padding: 0 14px; font-size: 13px; }
+.btn svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* ---------- hero ---------- */
+.hero { display: grid; grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr); gap: 64px; align-items: center; padding: 56px 0 104px; }
+.eyebrow { font-family: var(--mono); font-size: 13px; color: var(--ink-3); margin-bottom: 20px; }
+h1 { font-size: clamp(36px, 4.4vw, 60px); font-weight: 700; line-height: 1.18; letter-spacing: -0.015em; text-wrap: balance; }
+.hero-sub { margin-top: 24px; max-width: 33em; font-size: 18px; line-height: 1.75; color: var(--ink-2); }
+.hero-actions { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 12px; }
+.hero-actions .btn { height: 48px; padding: 0 20px; font-size: 15px; }
+.hero-meta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+
+/* profile panel */
+.profile { background: var(--stone-850); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+.profile-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.profile-title { font-size: 14px; font-weight: 500; color: var(--ink-2); }
+.seg { display: inline-flex; background: var(--stone-950); border: 1px solid var(--line); border-radius: 8px; padding: 2px; gap: 2px; }
+.seg button {
+  height: 28px; padding: 0 12px; border-radius: 6px;
+  font-family: var(--mono); font-size: 12px; color: var(--ink-3);
+  transition: background-color .16s var(--ease), color .16s var(--ease);
+}
+.seg button:hover { color: var(--ink-2); }
+.seg button[aria-pressed="true"] { background: var(--stone-700); color: var(--ink); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
+
+.ruler { display: grid; grid-template-columns: 52px minmax(0, 1fr); height: 384px; }
+.ruler-axis { position: relative; }
+.ruler-axis span { position: absolute; right: 12px; transform: translateY(-50%); font-family: var(--mono); font-size: 12px; color: var(--ink-3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.track { position: relative; height: 384px; margin-right: 8px; }
+.track .tick { position: absolute; left: 0; right: 0; height: 1px; background: var(--line); }
+.track .edge-top { top: 0; background: var(--line-strong); }
+.track .edge-bottom { bottom: 0; background: var(--line-strong); }
+
+.ore { position: absolute; left: 12px; right: 12px; display: flex; align-items: center; gap: 10px; transform: translateY(-50%); font-size: 13px; color: var(--ink-2); white-space: nowrap; }
+.ore i { width: 10px; height: 10px; border-radius: 2px; flex: none; }
+.ore .ore-y { font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin-left: auto; }
+.ore.diamond i { background: var(--diamond); }
+.ore.emerald i { background: var(--emerald); }
+
+.win {
+  position: absolute; left: 0; right: 0; top: 0; height: 256px;
+  border: 1px solid var(--amber); border-radius: 10px;
+  background: rgba(226, 162, 68, 0.06);
+  transform: translateY(129px);
+  transition: transform .28s var(--ease);
+  pointer-events: none;
+}
+.profile[data-band="high"] .win { transform: translateY(1px); }
+.band-readout { display: flex; align-items: center; gap: 8px; height: 20px; margin: -8px 0 16px; font-family: var(--mono); font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.band-readout .t-low, .band-readout .t-high { display: none; }
+.band-readout .t-low b, .band-readout .t-high b { font-weight: 400; color: var(--amber); }
+.profile[data-band="low"] .band-readout .t-low { display: inline; }
+.profile[data-band="high"] .band-readout .t-high { display: inline; }
+.profile-foot { margin-top: 16px; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+
+/* ---------- sections ---------- */
+.sec { border-top: 1px solid var(--line); padding: 88px 0; }
+.sec-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; margin-bottom: 40px; }
+.sec-head h2 { font-size: clamp(26px, 2.6vw, 34px); font-weight: 700; line-height: 1.3; letter-spacing: -0.01em; text-wrap: balance; }
+.sec-head p { margin-top: 12px; max-width: 40em; color: var(--ink-2); font-size: 16px; }
+.sec-coord { font-family: var(--mono); font-size: 12px; color: var(--ink-3); white-space: nowrap; padding-bottom: 6px; }
+
+/* bands */
+.bands { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.band { background: var(--stone-850); border: 1px solid var(--line); border-radius: 16px; padding: 24px; }
+.band-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 20px; }
+.band-name { font-family: var(--mono); font-size: 12px; color: var(--stone-950); background: var(--amber); border-radius: 4px; padding: 2px 8px; font-weight: 400; }
+.band-shift { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+.band-formula { font-size: 20px; font-weight: 500; line-height: 1.5; font-variant-numeric: tabular-nums; }
+.band-formula .to { color: var(--ink-3); padding: 0 4px; }
+.band-note { margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+.band-note .mono { font-size: 13px; color: var(--ink); }
+.switch { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; color: var(--ink-2); font-size: 15px; }
+.keycap { display: inline-flex; align-items: center; height: 26px; padding: 0 8px; border-radius: 5px; background: var(--stone-800); border: 1px solid var(--line-strong); font-family: var(--mono); font-size: 12px; color: var(--ink); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.35); }
+
+/* specs */
+.specs { border-top: 1px solid var(--line); }
+.spec { display: grid; grid-template-columns: 148px minmax(0, 1fr); gap: 24px; padding: 20px 0; border-bottom: 1px solid var(--line); align-items: baseline; }
+.spec dt { font-size: 14px; color: var(--ink-3); }
+.spec dd { font-size: 16px; color: var(--ink); }
+.spec dd small { display: block; margin-top: 4px; font-size: 14px; color: var(--ink-2); }
+.spec dd .mono { font-size: 14px; }
+.chips { display: inline-flex; flex-wrap: wrap; gap: 6px; vertical-align: middle; }
+.chip { display: inline-flex; align-items: center; height: 26px; padding: 0 9px; border-radius: 5px; background: var(--stone-850); border: 1px solid var(--line); font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+
+/* test matrix */
+.table-wrap { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; background: var(--stone-850); }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 10px 20px; border-bottom: 1px solid var(--line); white-space: nowrap; line-height: 1.5; }
+th { font-weight: 500; font-size: 13px; color: var(--ink-3); background: var(--stone-900); }
+tbody tr:last-child td { border-bottom: 0; }
+td.ver { font-family: var(--mono); font-size: 13px; color: var(--ink); }
+td.ok { color: var(--ink-2); }
+td.ok span { display: inline-flex; align-items: center; gap: 8px; }
+td.ok svg { width: 16px; height: 16px; stroke: var(--positive); stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+td.meta { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+
+.gallery { margin-top: 32px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; }
+.shot { background: var(--stone-850); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.shot img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: var(--stone-950); }
+.shot figcaption { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; font-family: var(--mono); font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line); }
+.shot figcaption b { font-weight: 400; color: var(--ink-2); }
+.fine { margin-top: 20px; font-size: 13px; color: var(--ink-3); }
+
+/* install */
+.install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
+.steps { list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 24px; }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 16px; }
+.steps li::before {
+  content: counter(step);
+  display: flex; align-items: center; justify-content: center;
+  width: 32px; height: 32px; border-radius: 8px;
+  background: var(--stone-850); border: 1px solid var(--line);
+  font-family: var(--mono); font-size: 13px; color: var(--amber);
+}
+.steps b { display: block; font-weight: 500; font-size: 16px; margin-bottom: 4px; }
+.steps p { font-size: 15px; color: var(--ink-2); }
+.steps code, .inline-code { font-family: var(--mono); font-size: 13px; color: var(--ink); background: var(--stone-800); border: 1px solid var(--line); border-radius: 4px; padding: 1px 6px; }
+.code { background: var(--stone-950); border: 1px solid var(--line); border-radius: 14px; padding: 20px 24px; overflow-x: auto; }
+.code-head { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 12px; color: var(--ink-3); margin-bottom: 14px; }
+.code pre { font-family: var(--mono); font-size: 13px; line-height: 1.9; color: var(--ink-2); }
+.code .k { color: var(--ink); }
+.code .c { color: var(--ink-3); }
+.code .v { color: var(--amber); }
+
+/* download */
+.dl-table td { vertical-align: middle; }
+.dl-table td.core { font-weight: 500; }
+.dl-table td.file { font-family: var(--mono); font-size: 13px; color: var(--ink-2); }
+.dl-table td.size { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
+.dl-table td a.dl { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); font-size: 14px; padding: 6px 0; transition: color .16s var(--ease); }
+.dl-table td a.dl:hover { color: var(--amber); }
+.dl-table td a.dl svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.dl-foot { margin-top: 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; font-size: 14px; color: var(--ink-2); }
+.dl-foot .mono { font-size: 12px; color: var(--ink-3); }
+.link-arrow { display: inline-flex; align-items: center; gap: 6px; color: var(--ink); transition: color .16s var(--ease); }
+.link-arrow:hover { color: var(--amber); }
+.link-arrow svg { width: 16px; height: 16px; stroke: currentColor; stroke-width: 1.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+
+/* footer */
+footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 16px 40px; font-size: 13px; color: var(--ink-3); }
+.foot a { color: var(--ink-2); transition: color .16s var(--ease); }
+.foot a:hover { color: var(--ink); }
+
+@media (max-width: 1020px) {
+  .hero { grid-template-columns: 1fr; gap: 48px; padding: 40px 0 80px; }
+  .profile { max-width: 560px; }
+  .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .install { grid-template-columns: 1fr; gap: 32px; }
+}
+@media (max-width: 720px) {
+  .wrap { padding: 0 20px; }
+  .nav-links { display: none; }
+  .nav .btn { height: 36px; padding: 0 14px; font-size: 13px; }
+  h1 { font-size: 36px; }
+  .hero-sub { font-size: 16px; }
+  .hero-actions .btn { height: 46px; }
+  .sec { padding: 64px 0; }
+  .sec-head { flex-direction: column; align-items: flex-start; gap: 12px; margin-bottom: 28px; }
+  .bands { grid-template-columns: 1fr; }
+  .band-formula { font-size: 18px; }
+  .spec { grid-template-columns: 1fr; gap: 4px; padding: 16px 0; }
+  .table-wrap { overflow-x: auto; }
+  th, td { padding: 12px 16px; }
+  .gallery { grid-template-columns: 1fr; }
+  .profile { padding: 20px; }
+  .band-readout { height: auto; flex-wrap: wrap; margin: -6px 0 14px; line-height: 1.5; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .win, .btn, .nav-links a, .dl-table td a.dl, .link-arrow, .seg button { transition: none; }
+  html { scroll-behavior: auto; }
+}
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header class="nav">
+    <a class="brand" href="#top" aria-label="LegacyBridge 首页">
+      <svg width="22" height="22" viewBox="0 0 22 22" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="18" height="18" rx="4" stroke="#ecebe6" stroke-width="1.5"/>
+        <rect x="6" y="12" width="10" height="4" rx="1" fill="#e2a244"/>
+        <rect x="6" y="6" width="6" height="4" rx="1" fill="#ecebe6"/>
+      </svg>
+      LegacyBridge
+    </a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#height">高度带</a>
+      <a href="#support">支持范围</a>
+      <a href="#tested">实测</a>
+      <a href="#install">安装</a>
+      <a href="#download">下载</a>
+      <a href="https://github.com/xiaopingzai/LegacyBridge">GitHub</a>
+    </nav>
+    <a class="btn btn-primary btn-sm" href="#download">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+      下载 3.0.35
+    </a>
+  </header>
+
+  <section class="hero" id="top">
+    <div>
+      <p class="eyebrow">Minecraft 服务端插件 · Java 17+ · 单插件 jar</p>
+      <h1>老版本客户端直连新服，看得见 y&lt;0 和 y&gt;255 的方块</h1>
+      <p class="hero-sub">LegacyBridge 让 Beta 1.7.3 到 1.16.5 的客户端，直接连 1.21.11 服务端原来的端口。只装一个 jar，不另开端口，也不单独启动翻译进程；地下的钻石层和高空的绿宝石平台，旧客户端里照常可见。</p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.35/LegacyBridge-3.0.35-Paper.jar">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+          下载 Paper 版
+        </a>
+        <a class="btn btn-ghost" href="https://github.com/xiaopingzai/LegacyBridge">
+          查看源码
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg>
+        </a>
+      </div>
+      <div class="hero-meta">
+        <span>v3.0.35</span>
+        <span>56.6 MB</span>
+        <span>MD5 329fa9aa…</span>
+        <span>Paper · Spigot · CraftBukkit · Purpur · Folia</span>
+      </div>
+    </div>
+
+    <aside class="profile" data-band="low" aria-label="高度带示意">
+      <div class="profile-head">
+        <span class="profile-title">高度标尺 · 旧客户端的 256 格视窗</span>
+        <div class="seg" role="group" aria-label="切换高度带">
+          <button type="button" data-band-btn="low" aria-pressed="true">LOW</button>
+          <button type="button" data-band-btn="high" aria-pressed="false">HIGH</button>
+        </div>
+      </div>
+      <div class="band-readout">
+        <span class="t-low"><b>LOW 带 · shift +64</b>　世界 −64 … 191 ↔ 客户端 0 … 255</span>
+        <span class="t-high"><b>HIGH 带 · shift −64</b>　世界 64 … 319 ↔ 客户端 0 … 255</span>
+      </div>
+      <div class="ruler">
+        <div class="ruler-axis" aria-hidden="true">
+          <span style="top:0">320</span>
+          <span style="top:65px">255</span>
+          <span style="top:192px">128</span>
+          <span style="top:320px">0</span>
+          <span style="top:384px">−64</span>
+        </div>
+        <div class="track">
+          <div class="tick edge-top" style="top:0"></div>
+          <div class="tick" style="top:65px"></div>
+          <div class="tick" style="top:192px"></div>
+          <div class="tick" style="top:320px"></div>
+          <div class="tick edge-bottom" style="top:383px"></div>
+
+          <div class="win"></div>
+
+          <div class="ore emerald" style="top:18px"><i></i>绿宝石平台 · 实测<em class="ore-y">y 302 → 238</em></div>
+          <div class="ore diamond" style="top:358px"><i></i>钻石平台 · 实测<em class="ore-y">y −38 → 26</em></div>
+        </div>
+      </div>
+      <div class="profile-foot">
+        <span>1.18+ 主世界 y −64 … 319（384 格）</span>
+        <span>旧客户端 y 0 … 255（256 格）</span>
+      </div>
+    </aside>
+  </section>
+
+  <section class="sec" id="height">
+    <div class="sec-head">
+      <div>
+        <h2>两条高度带，把 384 格的世界装进 256 格的视窗</h2>
+        <p>1.16.5 及更老的客户端只有 0 到 255 这一层高度。插件把世界按 64 格整体平移后塞给客户端，低于 0 的矿层和高过 255 的建筑都落进这 256 格里。</p>
+      </div>
+      <span class="sec-coord">y −64 … 319</span>
+    </div>
+    <div class="bands">
+      <article class="band">
+        <div class="band-top"><span class="band-name">LOW</span><span class="band-shift">shift +64</span></div>
+        <p class="band-formula">世界 −64 … 191 <span class="to">→</span> 客户端 0 … 255</p>
+        <p class="band-note">实测：世界 <span class="mono">y=−38</span> 的钻石平台，在客户端里位于 <span class="mono">y=26</span>。</p>
+      </article>
+      <article class="band">
+        <div class="band-top"><span class="band-name">HIGH</span><span class="band-shift">shift −64</span></div>
+        <p class="band-formula">世界 64 … 319 <span class="to">→</span> 客户端 0 … 255</p>
+        <p class="band-note">实测：世界 <span class="mono">y=302</span> 的绿宝石平台，客户端 F3 显示 <span class="mono">y=238</span>。</p>
+      </article>
+    </div>
+    <p class="switch">
+      <span>两条带自动切换：</span>
+      <span class="keycap">世界 y ≥ 165</span><span>切到 HIGH，</span>
+      <span class="keycap">世界 y ≤ 96</span><span>切回 LOW。中间的滞回区不会来回跳，切换时整列区块按新的平移量重发一次。</span>
+    </p>
+  </section>
+
+  <section class="sec" id="support">
+    <div class="sec-head">
+      <div>
+        <h2>客户端 Beta 1.7.3 到 1.16.5，核心五个</h2>
+        <p>老版本走插件自带的翻译核心，过渡版本走内嵌的 ViaProxy 链路，两者都在同一个 jar 里，由主端口按客户端首包自动分流。</p>
+      </div>
+      <span class="sec-coord">协议号 15 … 774</span>
+    </div>
+    <dl class="specs">
+      <div class="spec">
+        <dt>老客户端</dt>
+        <dd>Beta 1.7.3 – 1.6.4
+          <small>含 b1.8-pre1 起的全部正式版与快照，协议号 15–78 全部支持，1.0–1.2.5 的登录包和方块更新包按世代分别实现。</small>
+        </dd>
+      </div>
+      <div class="spec">
+        <dt>过渡版本</dt>
+        <dd>1.7.2 – 1.16.5
+          <small>经内嵌 ViaProxy / ViaBackwards 降到服务端版本；1.16.4 / 1.16.5 登录崩溃已修复。</small>
+        </dd>
+      </div>
+      <div class="spec">
+        <dt>服务端核心</dt>
+        <dd>
+          <span class="chips"><span class="chip">Paper</span><span class="chip">Spigot</span><span class="chip">CraftBukkit</span><span class="chip">Purpur</span><span class="chip">Folia</span></span>
+          <small>配置文件标注支持 1.8.8 – 26.4 核心；内嵌翻译核心需要 Java 17 以上，留空则用服务端自己的 java。</small>
+        </dd>
+      </div>
+      <div class="spec">
+        <dt>不改服务端</dt>
+        <dd>主端口单端口分流
+          <small>插件在服务端监听端口最前面识别首包：老客户端转给本机回环上的翻译核心，现代客户端走原管线。面板只需放行原来的主端口。</small>
+        </dd>
+      </div>
+    </dl>
+  </section>
+
+  <section class="sec" id="tested">
+    <div class="sec-head">
+      <div>
+        <h2>10 个真实客户端，在 Paper 1.21.11 上逐版实测</h2>
+        <p>每个版本都是官方客户端真实进服截的图：LOW 带站在钻石平台上，HIGH 带站到绿宝石平台上按 F3 看坐标。</p>
+      </div>
+      <span class="sec-coord">Paper 1.21.11 · 3.0.34 / 3.0.35</span>
+    </div>
+    <div class="table-wrap">
+      <table aria-label="客户端实测矩阵">
+        <thead>
+          <tr><th>客户端</th><th>LOW 带 · y&lt;0</th><th>HIGH 带 · y&gt;255</th><th>截图采集版本</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="ver">1.7.10</td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="meta">3.0.35</td></tr>
+          <tr><td class="ver">1.8.9</td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="meta">3.0.34</td></tr>
+          <tr><td class="ver">1.9.4</td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="meta">3.0.34</td></tr>
+          <tr><td class="ver">1.10.2</td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="meta">3.0.34</td></tr>
+          <tr><td class="ver">1.11.2</td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="meta">3.0.34</td></tr>
+          <tr><td class="ver">1.12.2</td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="meta">3.0.34</td></tr>
+          <tr><td class="ver">1.13.2</td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="meta">3.0.35</td></tr>
+          <tr><td class="ver">1.14.4</td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="meta">3.0.34</td></tr>
+          <tr><td class="ver">1.15.2</td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="meta">3.0.35</td></tr>
+          <tr><td class="ver">1.16.5</td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="ok"><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>通过</span></td><td class="meta">3.0.34</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="gallery">
+      <figure class="shot"><img src="assets/shots/1.14.4-low.png" alt="Minecraft 1.14.4 客户端在 LOW 带看到的钻石平台" loading="lazy"><figcaption><b>1.14.4 · LOW 带</b><span>y −38 → 26</span></figcaption></figure>
+      <figure class="shot"><img src="assets/shots/1.14.4-high.png" alt="Minecraft 1.14.4 客户端在 HIGH 带按 F3 显示 y=238 的绿宝石平台" loading="lazy"><figcaption><b>1.14.4 · HIGH 带</b><span>F3 y 238</span></figcaption></figure>
+      <figure class="shot"><img src="assets/shots/1.15.2-low.png" alt="Minecraft 1.15.2 客户端在 LOW 带看到的钻石平台" loading="lazy"><figcaption><b>1.15.2 · LOW 带</b><span>y −38 → 26</span></figcaption></figure>
+      <figure class="shot"><img src="assets/shots/1.15.2-high.png" alt="Minecraft 1.15.2 客户端在 HIGH 带按 F3 显示 y=238 的绿宝石平台" loading="lazy"><figcaption><b>1.15.2 · HIGH 带</b><span>F3 y 238</span></figcaption></figure>
+      <figure class="shot"><img src="assets/shots/1.13.2-low.png" alt="Minecraft 1.13.2 客户端在 LOW 带看到的钻石平台" loading="lazy"><figcaption><b>1.13.2 · LOW 带</b><span>y −38 → 26</span></figcaption></figure>
+      <figure class="shot"><img src="assets/shots/1.13.2-high.png" alt="Minecraft 1.13.2 客户端在 HIGH 带按 F3 显示 y=238 的绿宝石平台" loading="lazy"><figcaption><b>1.13.2 · HIGH 带</b><span>F3 y 238</span></figcaption></figure>
+      <figure class="shot"><img src="assets/shots/1.16.5-low.png" alt="Minecraft 1.16.5 客户端在 LOW 带看到的钻石平台" loading="lazy"><figcaption><b>1.16.5 · LOW 带</b><span>y −38 → 26</span></figcaption></figure>
+      <figure class="shot"><img src="assets/shots/1.7.10-high.png" alt="Minecraft 1.7.10 客户端在 HIGH 带按 F3 显示 y=238 的绿宝石平台" loading="lazy"><figcaption><b>1.7.10 · HIGH 带</b><span>F3 y 238</span></figcaption></figure>
+    </div>
+    <p class="fine">说明：其它核心（Spigot / Purpur / CraftBukkit / Folia）与 1.17–1.21 客户端本轮未逐项回归；五个核心的 jar 内容完全一致。</p>
+  </section>
+
+  <section class="sec" id="install">
+    <div class="sec-head">
+      <div>
+        <h2>装一个 jar，重启一次</h2>
+        <p>没有额外的程序、没有第二个端口，也没有要填的配置项——默认值就能跑。</p>
+      </div>
+      <span class="sec-coord">plugins/</span>
+    </div>
+    <div class="install">
+      <ol class="steps">
+        <li>
+          <div>
+            <b>放进 plugins</b>
+            <p>按服务端核心下载同名的那一个 jar，放进 <code>plugins/</code>。五个文件内容完全相同，任选一个即可。</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <b>重启服务端</b>
+            <p>插件在主端口最前面挂接分流，并在本机回环地址上启动内置翻译核心；控制台出现 <span class="inline-code">Enabling LegacyBridge</span> 即就绪。</p>
+          </div>
+        </li>
+        <li>
+          <div>
+            <b>旧客户端直连原端口</b>
+            <p>不需要装任何客户端模组，也不需要改地址。进服后旧的 y 坐标显示就是世界坐标平移后的结果；服务器控制台输入 <code>/legacy</code> 可以查看运行状态。</p>
+          </div>
+        </li>
+      </ol>
+      <div class="code" aria-label="默认配置">
+        <div class="code-head"><span>plugins/LegacyBridge/config.yml</span><span>默认值</span></div>
+        <pre><span class="k">bind-port</span>: <span class="v">0</span>        <span class="c"># 仅主端口注入失败时的备用端口</span>
+<span class="k">server-port</span>: <span class="v">0</span>      <span class="c"># 服务端真实端口，0 = 自动读取</span>
+<span class="k">proxy-port</span>: <span class="v">0</span>       <span class="c"># 翻译核心的本机端口，0 = 自动</span>
+<span class="k">java-path</span>: <span class="v">""</span>       <span class="c"># 翻译核心用的 Java 17+，留空用系统 java</span>
+<span class="k">language</span>: <span class="v">zh_CN</span>     <span class="c"># 控制台日志语言</span></pre>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" id="download">
+    <div class="sec-head">
+      <div>
+        <h2>下载 3.0.35</h2>
+        <p>五个核心的文件内容完全相同，按自己用的核心选一个；大小都是 56.6 MB。</p>
+      </div>
+      <span class="sec-coord">v3.0.35 · 2026-12-26</span>
+    </div>
+    <div class="table-wrap">
+      <table class="dl-table" aria-label="下载列表">
+        <thead>
+          <tr><th>服务端核心</th><th>文件</th><th>大小</th><th>下载</th></tr>
+        </thead>
+        <tbody>
+          <tr><td class="core">Paper</td><td class="file">LegacyBridge-3.0.35-Paper.jar</td><td class="size">56.6 MB</td><td><a class="dl" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.35/LegacyBridge-3.0.35-Paper.jar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a></td></tr>
+          <tr><td class="core">Spigot</td><td class="file">LegacyBridge-3.0.35-Spigot.jar</td><td class="size">56.6 MB</td><td><a class="dl" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.35/LegacyBridge-3.0.35-Spigot.jar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a></td></tr>
+          <tr><td class="core">CraftBukkit</td><td class="file">LegacyBridge-3.0.35-CraftBukkit.jar</td><td class="size">56.6 MB</td><td><a class="dl" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.35/LegacyBridge-3.0.35-CraftBukkit.jar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a></td></tr>
+          <tr><td class="core">Purpur</td><td class="file">LegacyBridge-3.0.35-Purpur.jar</td><td class="size">56.6 MB</td><td><a class="dl" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.35/LegacyBridge-3.0.35-Purpur.jar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a></td></tr>
+          <tr><td class="core">Folia</td><td class="file">LegacyBridge-3.0.35-Folia.jar</td><td class="size">56.6 MB</td><td><a class="dl" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.35/LegacyBridge-3.0.35-Folia.jar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>下载</a></td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="dl-foot">
+      <a class="link-arrow" href="https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.35/LegacyBridge-3.0.35-source.zip">源码 zip（56.6 MB）<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+      <a class="link-arrow" href="https://github.com/xiaopingzai/LegacyBridge/releases">GitHub Releases<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></svg></a>
+      <span class="mono">MD5 329fa9aa2a773326bfdb9a837b5b1f17</span>
+    </div>
+  </section>
+</div>
+
+<footer>
+  <div class="wrap foot">
+    <span>LegacyBridge · GPL-3.0 · © 2026 xiaopingzai</span>
+    <span>内嵌 ViaProxy、ViaVersion、ViaBackwards（GPL-3.0），版权归原作者</span>
+    <span>页面设计方法 <a href="https://github.com/heydamir/unslop">unslop by @heydamir</a></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  var panel = document.querySelector('.profile');
+  if (!panel) return;
+  var buttons = panel.querySelectorAll('[data-band-btn]');
+  function setBand(band) {
+    panel.setAttribute('data-band', band);
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-band-btn') === band ? 'true' : 'false');
+    });
+  }
+  buttons.forEach(function (btn) {
+    btn.addEventListener('click', function () { setBand(btn.getAttribute('data-band-btn')); });
+  });
+  if (new URLSearchParams(location.search).get('band') === 'high') setBand('high');
+})();
+</script>
+</body>
+</html>

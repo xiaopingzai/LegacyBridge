@@ -1,0 +1,556 @@
+package com.github.legacybridge.compat;
+
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.io.PrintWriter;
+import java.net.InetSocketAddress;
+import java.net.Socket;
+
+/**
+ * 释放并拉起独立翻译代理（Java 17 进程）。
+ */
+public class ProxyLauncher {
+
+    private final JavaPlugin plugin;
+    private final String javaPath;
+    private final int proxyPort;
+    private final int serverPort;
+    private Process process;
+    private Process viaProcess;
+    private int viaPort = -1;
+
+    public ProxyLauncher(JavaPlugin plugin, String javaPath, int proxyPort, int serverPort) {
+        this.plugin = plugin;
+        this.javaPath = javaPath == null ? "" : javaPath.trim();
+        this.proxyPort = proxyPort;
+        this.serverPort = serverPort;
+    }
+
+    public void start() throws Exception {
+        final String mcVersion = detectMinecraftVersion();
+        final boolean needVia = needsViaProxy(mcVersion);
+        final int viaPort = needVia
+                ? PortAllocator.choose("ViaProxy", proxyPort + 1, serverPort, plugin.getLogger(), proxyPort)
+                : -1;
+        final int backendPort = needVia ? viaPort : serverPort;
+        this.viaPort = needVia ? viaPort : -1;
+        if (needVia) {
+            startViaProxy(mcVersion, viaPort);
+        }
+        if (portOpen("127.0.0.1", proxyPort)) {
+            plugin.getLogger().info(Messages.t("检测到 ", "Detected existing proxy on ") + proxyPort + Messages.t(" 已有代理在监听，直接复用", ", reusing it"));
+            return;
+        }
+        File dir = new File(plugin.getDataFolder(), "proxy");
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw new IllegalStateException(Messages.t("无法创建目录 ", "Unable to create directory ") + dir);
+        }
+        File jar = new File(dir, "LegacyBridge-Proxy.jar");
+        extract(jar);
+        writeConfig(new File(dir, "config.toml"), backendPort);
+
+        String java = resolveJava();
+        plugin.getLogger().info(Messages.t("使用 Java: ", "Using Java: ") + java);
+        final int yOffset = resolveYOffset(mcVersion);
+        final int rawShift = resolveRawOverworldShift(mcVersion);
+        plugin.getLogger().info(Messages.t("负层坐标平移：", "Negative-layer Y shift: ")
+                + Messages.t("由 ViaBackwards 窗口补丁在协议层统一处理（主世界 ±64，翻译核心不再二次偏移）",
+                             "handled once in the protocol layer by the ViaBackwards window patch (overworld ±64; no second shift in the translation core)"));
+        ProcessBuilder pb = new ProcessBuilder(java,
+                "-Xms64M", "-Xmx256M", "-XX:+UseSerialGC",
+                "-Dlegacybridge.yoffset=" + yOffset, "-Dlegacybridge.rawshift=" + rawShift,
+                "-jar", jar.getAbsolutePath());
+        pb.directory(dir);
+        pb.redirectErrorStream(true);
+        File log = new File(dir, "proxy.log");
+        pb.redirectOutput(ProcessBuilder.Redirect.appendTo(log));
+        this.process = pb.start();
+
+        long deadline = System.currentTimeMillis() + 60000L;
+        while (System.currentTimeMillis() < deadline) {
+            if (portOpen("127.0.0.1", proxyPort)) {
+                plugin.getLogger().info(Messages.t("翻译代理已就绪，监听 127.0.0.1:", "Translation proxy ready on 127.0.0.1:") + proxyPort);
+                return;
+            }
+            if (!process.isAlive()) {
+                throw new IllegalStateException(Messages.t("代理进程已退出，详见 ", "Proxy process exited; see ") + log.getAbsolutePath());
+            }
+            Thread.sleep(500L);
+        }
+        throw new IllegalStateException(Messages.t("等待代理端口超时", "Timed out waiting for the proxy port"));
+    }
+
+    public int getViaPort() {
+        return viaPort;
+    }
+
+    public boolean isRunning() {
+        return process != null && process.isAlive();
+    }
+
+    public void stop() {
+        if (process != null && process.isAlive()) {
+            process.destroy();
+        }
+        if (viaProcess != null && viaProcess.isAlive()) {
+            viaProcess.destroy();
+        }
+    }
+
+    /**
+     * 老客户端世界只有 0–127；1.18+ 核心世界是 -64–319，ViaProxy 搬区块时整列已经上移 64，
+     * 所以坐标也必须 +64，否则玩家永远停在世界外面（看到的是虚空）。
+     * config.yml 里 y-offset 显式写数字可覆盖；不写或 -1 = 按核心版本自动。
+     */
+    private int resolveYOffset(String mcVersion) {
+        final int configured = plugin.getConfig().getInt("y-offset", -1);
+        if (configured >= 0) {
+            return configured;
+        }
+        // 2.10.0：1.17 及以下客户端的负层坐标已在 ViaBackwards 的 1.17→1.16.4 层统一平移，
+        // 翻译核心（1.6.4）收到的流已经是窗口坐标，不能再加一次偏移。
+        return 0;
+    }
+
+    /**
+     * 1.18+ 主世界 minY=-64，ViaBackwards 补丁会把所有世界坐标统一 +64 后交给翻译核心；
+     * 1.17 及以下 minY=0，没有这层偏移。核心的 ADD_MOB 等原版未补偏移的出生包要按此补偿。
+     */
+    private static int resolveRawOverworldShift(String mcVersion) {
+        if (mcVersion == null || mcVersion.isEmpty()) {
+            return 0;
+        }
+        String[] parts = mcVersion.split("\\.");
+        try {
+            int major = Integer.parseInt(parts[0]);
+            int minor = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+            return (major > 1 || (major == 1 && minor >= 18)) ? 64 : 0;
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    /** 从 Bukkit 版本串里取 “MC: 1.8.8” 这样的核心版本。 */
+    private String detectMinecraftVersion() {
+        String v = plugin.getServer().getVersion();
+        int i = v.indexOf("MC: ");
+        if (i >= 0) {
+            String rest = v.substring(i + 4).trim();
+            int end = 0;
+            while (end < rest.length() && (Character.isDigit(rest.charAt(end)) || rest.charAt(end) == '.')) {
+                end++;
+            }
+            if (end > 0) {
+                return rest.substring(0, end);
+            }
+        }
+        return "";
+    }
+
+    /**
+     * 只有 1.12.2 能直接接翻译核心的 1.12.2 协议。
+     * 1.8.8-1.12.1 需要 ViaProxy 降级；1.13-1.21.x、26.x 需要 ViaProxy 升级，
+     * 否则服务端会把 1.12.2 握手当成不兼容客户端直接拒绝。
+     */
+    private static boolean needsViaProxy(String mcVersion) {
+        if (mcVersion == null || mcVersion.isEmpty()) {
+            return false;
+        }
+        String[] parts = mcVersion.split("\\.");
+        try {
+            int major = Integer.parseInt(parts[0]);
+            int minor = parts.length > 1 ? Integer.parseInt(parts[1]) : 0;
+            if (major > 1) {
+                return true;
+            }
+            if (major != 1) {
+                return false;
+            }
+            if (minor < 12) {
+                return true;
+            }
+            if (minor == 12) {
+                int patch = parts.length > 2 ? Integer.parseInt(parts[2]) : 0;
+                return patch < 2;
+            }
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private void startViaProxy(String mcVersion, int viaPort) throws Exception {
+        if (portOpen("127.0.0.1", viaPort)) {
+            plugin.getLogger().info(Messages.t("检测到 ", "Detected existing ViaProxy on ") + viaPort + Messages.t(" 已有 ViaProxy 在监听，直接复用", ", reusing it"));
+            return;
+        }
+        File dir = new File(plugin.getDataFolder(), "viaproxy");
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw new IllegalStateException(Messages.t("无法创建目录 ", "Unable to create directory ") + dir);
+        }
+        File jar = new File(dir, "ViaProxy.jar");
+        extractResource("ViaProxy.jar", jar);
+        quietViaBackwards(dir);
+        String java = resolveJava();
+        plugin.getLogger().info(Messages.t("服务端核心 ", "Server core ") + mcVersion + Messages.t(" 需要协议桥接，启用 ViaProxy 链路（", " needs protocol bridging; enabling ViaProxy on port ") + viaPort + ")");
+        final String viaTarget = viaTargetVersion(mcVersion);
+        plugin.getLogger().info(Messages.t("ViaProxy 目标版本: ", "ViaProxy target version: ") + viaTarget + (viaTarget.equals(mcVersion) ? "" : Messages.t("（服务端 ", " (server ") + mcVersion + ")"));
+        // 不通过命令行传 --target-version：Windows 的 ProcessBuilder 会重新转义引号，
+        // "26.2" 被当成 YAML 数字(Double)时 ViaProxy 会停在 Failed to load CLI arguments 不退出也不监听，
+        // 最终表现为“等待 ViaProxy 端口超时”。改用 viaproxy.yml 配置文件，单引号强制字符串，跨平台稳定。
+        writeViaProxyConfig(new File(dir, "viaproxy.yml"), viaPort, serverPort, viaTarget);
+        plugin.getLogger().info(Messages.t("ViaProxy 启动配置已写入 viaproxy.yml", "ViaProxy startup config written to viaproxy.yml"));
+        // ViaProxy 自带最低内存检查（<256MB 直接退出）；部分 JVM 版本 256M 堆可用值略低于 256MiB，
+        // 这里给到 384M，避免 ViaProxy 启动即报 "less than 256MB of RAM"。
+        ProcessBuilder pb = new ProcessBuilder(java,
+                "-Xms64M", "-Xmx384M", "-XX:+UseSerialGC",
+                "-jar", jar.getAbsolutePath(), "cli");
+        pb.directory(dir);
+        pb.redirectErrorStream(true);
+        File log = new File(dir, "viaproxy.log");
+        final long logStart = log.isFile() ? log.length() : 0L;
+        pb.redirectOutput(ProcessBuilder.Redirect.appendTo(log));
+        this.viaProcess = pb.start();
+        long deadline = System.currentTimeMillis() + 120000L;
+        while (System.currentTimeMillis() < deadline) {
+            if (portOpen("127.0.0.1", viaPort)) {
+                plugin.getLogger().info(Messages.t("ViaProxy 已就绪，监听 127.0.0.1:", "ViaProxy ready on 127.0.0.1:") + viaPort);
+                return;
+            }
+            if (!viaProcess.isAlive()) {
+                throw new IllegalStateException(Messages.t("ViaProxy 进程已退出，详见 ", "ViaProxy process exited; see ") + log.getAbsolutePath()
+                        + logTail(log, 20));
+            }
+            String failure = logFailure(log, logStart);
+            if (failure != null) {
+                throw new IllegalStateException(Messages.t("ViaProxy 启动失败：", "ViaProxy failed to start: ") + failure
+                        + Messages.t("，详见 ", "; see ") + log.getAbsolutePath() + logTail(log, 20));
+            }
+            Thread.sleep(500L);
+        }
+        throw new IllegalStateException(Messages.t("等待 ViaProxy 端口超时，详见 ", "Timed out waiting for the ViaProxy port; see ")
+                + log.getAbsolutePath() + logTail(log, 20));
+    }
+
+    /** 写 viaproxy.yml，避免命令行 --target-version 在 Windows 被拆掉引号后解析成数字。 */
+    private static void writeViaProxyConfig(File file, int viaPort, int serverPort, String viaTarget) throws Exception {
+        PrintWriter w = new PrintWriter(file, "UTF-8");
+        w.println("# Generated by LegacyBridge");
+        w.println("frontend:");
+        w.println("  bind-address: 127.0.0.1:" + viaPort);
+        w.println("  online-mode: false");
+        w.println("backend:");
+        w.println("  address: 127.0.0.1:" + serverPort);
+        w.println("  version: '" + viaTarget.replace("'", "''") + "'");
+        w.println("  connect-timeout: 8000");
+        w.println("  auth-method: NONE");
+        w.println("advanced:");
+        w.println("  ignore-protocol-translation-errors: true");
+        w.println("config-version: 2");
+        w.close();
+    }
+
+    private static String logFailure(File log, long startOffset) {
+        try {
+            if (!log.isFile()) return null;
+            long len = log.length();
+            if (len <= startOffset) return null;
+            java.io.RandomAccessFile raf = new java.io.RandomAccessFile(log, "r");
+            int readLen = (int) Math.min(len - startOffset, 65536L);
+            byte[] buf = new byte[readLen];
+            raf.seek(len - readLen);
+            raf.readFully(buf);
+            raf.close();
+            String text = new String(buf, "UTF-8");
+            if (text.contains("Failed to load CLI arguments") || text.contains("ClassCastException")) {
+                return "Failed to load CLI arguments / config (see viaproxy.log)";
+            }
+            return null;
+        } catch (Throwable ignored) {
+            return null;
+        }
+    }
+
+    private static String logTail(File log, int maxLines) {
+        try {
+            if (!log.isFile() || log.length() <= 0) return "";
+            long len = log.length();
+            java.io.RandomAccessFile raf = new java.io.RandomAccessFile(log, "r");
+            byte[] buf = new byte[(int) Math.min(len, 32768L)];
+            raf.seek(len - buf.length);
+            raf.readFully(buf);
+            raf.close();
+            String text = new String(buf, "UTF-8").replace("\r", "");
+            String[] lines = text.split("\n");
+            StringBuilder sb = new StringBuilder();
+            int start = Math.max(0, lines.length - maxLines);
+            sb.append(System.lineSeparator()).append("---- viaproxy.log tail ----").append(System.lineSeparator());
+            for (int i = start; i < lines.length; i++) {
+                sb.append(lines[i]).append(System.lineSeparator());
+            }
+            sb.append("---- end viaproxy.log ----");
+            return sb.toString();
+        } catch (Throwable ignored) {
+            return "";
+        }
+    }
+
+    /**
+     * ViaProxy 的版本名有的是合并段（如 1.21-1.21.1），直接传 1.21.1 可能识别不到。
+     * 这里把常见的精确版本映射到 ViaProxy 3.5.0 的规范名称。
+     */
+    private static String viaTargetVersion(String mcVersion) {
+        switch (mcVersion) {
+            case "1.21":
+            case "1.21.1":
+                return "1.21-1.21.1";
+            case "1.21.2":
+            case "1.21.3":
+                return "1.21.2-1.21.3";
+            case "1.21.7":
+            case "1.21.8":
+                return "1.21.7-1.21.8";
+            case "1.21.9":
+            case "1.21.10":
+                return "1.21.9-1.21.10";
+            case "1.20":
+            case "1.20.1":
+                return "1.20-1.20.1";
+            case "1.20.3":
+            case "1.20.4":
+                return "1.20.3-1.20.4";
+            case "1.20.5":
+            case "1.20.6":
+                return "1.20.5-1.20.6";
+            case "1.19.1":
+            case "1.19.2":
+                return "1.19.1-1.19.2";
+            case "1.18":
+            case "1.18.1":
+                return "1.18-1.18.1";
+            case "1.16.4":
+            case "1.16.5":
+                return "1.16.4-1.16.5";
+            default:
+                return mcVersion;
+        }
+    }
+
+    /** 让 ViaBackwards 不再打印“世界高度不支持”“缺少某某模拟”这类提示，保持日志干净。 */
+    private void quietViaBackwards(File dir) {
+        try {
+            File f = new File(dir, "viabackwards.yml");
+            if (!f.exists()) {
+                PrintWriter w = new PrintWriter(f, "UTF-8");
+                w.println("suppress-emulation-warnings: true");
+                w.close();
+                return;
+            }
+            String text = new String(java.nio.file.Files.readAllBytes(f.toPath()), "UTF-8");
+            if (text.contains("suppress-emulation-warnings: true")) {
+                return;
+            }
+            if (text.contains("suppress-emulation-warnings: false")) {
+                text = text.replace("suppress-emulation-warnings: false", "suppress-emulation-warnings: true");
+            } else {
+                text = text + System.lineSeparator() + "suppress-emulation-warnings: true" + System.lineSeparator();
+            }
+            java.nio.file.Files.write(f.toPath(), text.getBytes("UTF-8"));
+        } catch (Exception ignored) {
+        }
+    }
+
+    private void extract(File target) throws Exception {
+        extractResource("LegacyBridge-Proxy.jar", target);
+    }
+
+    private void extractResource(String resource, File target) throws Exception {
+        InputStream in = plugin.getResource(resource);
+        if (in == null) {
+            throw new IllegalStateException(Messages.t("插件内缺少 ", "Plugin resource missing: ") + resource);
+        }
+        OutputStream out = new FileOutputStream(target);
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) {
+            out.write(buf, 0, n);
+        }
+        out.close();
+        in.close();
+    }
+
+    private void writeConfig(File file, int backendPort) throws Exception {
+        PrintWriter w = new PrintWriter(file, "UTF-8");
+        w.println("bind-address = \"127.0.0.1\"");
+        w.println("bind-port = " + proxyPort);
+        w.println("remote-address = \"127.0.0.1\"");
+        w.println("remote-port = " + backendPort);
+        w.println("world-seed = \"-1849830396072973239\"");
+        w.println("strict-version-check = false");
+        w.println("locale = \"zh_CN\"");
+        w.println("render-distance = 4");
+        w.println("haproxy-support = false");
+        w.println("online-mode = false");
+        w.println("skip-title-messages = false");
+        w.close();
+    }
+
+    /**
+     * 优先配置值；否则优先使用当前服务端 JVM（1.13+ 核心通常就是 Java 17/21/25），
+     * 再退回 JAVA_HOME，最后才是 PATH。避免面板只改了启动脚本、PATH 仍是 Java 11 的情况。
+     */
+    /**
+     * 找出一个 Java 17+（代理与 ViaProxy 都是 class 61 字节码）。
+     * 核心是 Java 8/11 的老服上，java.home 指向的正是那个 8/11，直接用会立刻
+     * UnsupportedClassVersionError，所以必须逐个候选探测版本号，而不是盲取 java.home。
+     */
+    private String resolveJava() {
+        if (!javaPath.isEmpty()) {
+            return javaPath;
+        }
+        final boolean win = System.getProperty("os.name", "").toLowerCase().contains("win");
+        final String exe = win ? "java.exe" : "java";
+        final java.util.List<String> candidates = new java.util.ArrayList<String>();
+
+        final String currentHome = System.getProperty("java.home");
+        if (currentHome != null && !currentHome.isEmpty()) {
+            candidates.add(new File(new File(currentHome, "bin"), exe).getAbsolutePath());
+        }
+        addHome(candidates, System.getenv("LEGACYBRIDGE_JAVA"), exe);
+        addHome(candidates, System.getenv("JAVA_HOME"), exe);
+        addHome(candidates, System.getenv("JDK_HOME"), exe);
+        addHome(candidates, System.getenv("JRE_HOME"), exe);
+        // 面板常见的「插件目录里放绿色版 JRE」用法
+        final File dataDir = plugin.getDataFolder();
+        for (String name : new String[]{"jre", "jdk", "java", "runtime", "../jre", "../jdk", "../../jre", "../../jdk"}) {
+            addHome(candidates, new File(dataDir, name).getAbsolutePath(), exe);
+        }
+        // 系统里常见的 JDK 安装目录
+        if (win) {
+            for (String base : new String[]{"C:\\Program Files\\Java", "C:\\Program Files\\Eclipse Adoptium",
+                    "C:\\Program Files\\Microsoft", "C:\\Program Files\\Zulu", "C:\\Program Files\\BellSoft",
+                    "C:\\Program Files\\Amazon Corretto"}) {
+                addChildren(candidates, new File(base), exe);
+            }
+        } else {
+            for (String base : new String[]{"/usr/lib/jvm", "/usr/java", "/opt/java", "/opt/jdk", "/usr/local/java"}) {
+                addChildren(candidates, new File(base), exe);
+            }
+            // 面板/用户目录里手动装的 JDK（很多服主就放在 ~/tools 或 SDKMAN 里）
+            final String userHome = System.getProperty("user.home", "");
+            for (String rel : new String[]{"/.jdks", "/tools", "/java", "/jdk", "/jvm", "/.sdkman/candidates/java"}) {
+                if (userHome.isEmpty()) break;
+                addChildren(candidates, new File(userHome + rel), exe);
+            }
+        }
+        // PATH 里的 java
+        final String path = System.getenv("PATH");
+        if (path != null) {
+            for (String dir : path.split(File.pathSeparator)) {
+                if (dir == null || dir.trim().isEmpty()) continue;
+                final File f = new File(dir.trim(), exe);
+                if (f.isFile()) candidates.add(f.getAbsolutePath());
+            }
+        }
+
+        for (String candidate : candidates) {
+            if (candidate == null || candidate.isEmpty()) continue;
+            if (!new File(candidate).isFile()) continue;
+            final int major = javaMajor(candidate);
+            if (major >= 17) {
+                if (major != javaMajorCurrent()) {
+                    plugin.getLogger().info(Messages.t("检测到 Java ", "Found Java ") + major + Messages.t("（", " (") + candidate + ")");
+                }
+                return candidate;
+            }
+        }
+        // 一个合格的都没有：返回当前 java（会失败，但错误信息里能看到路径）
+        if (!candidates.isEmpty()) {
+            return candidates.get(0);
+        }
+        return "java";
+    }
+
+    private static void addHome(java.util.List<String> out, String home, String exe) {
+        if (home == null || home.trim().isEmpty()) return;
+        final String h = home.trim();
+        out.add(new File(new File(h, "bin"), exe).getAbsolutePath());
+        out.add(new File(h, exe).getAbsolutePath());
+    }
+
+    private static void addChildren(java.util.List<String> out, File base, String exe) {
+        final File[] kids = base.listFiles();
+        if (kids == null) return;
+        java.util.Arrays.sort(kids);
+        for (File kid : kids) {
+            if (!kid.isDirectory()) continue;
+            out.add(new File(new File(kid, "bin"), exe).getAbsolutePath());
+            out.add(new File(kid, "Contents/Home/bin/" + exe).getAbsolutePath());
+        }
+    }
+
+    private static int javaMajorCurrent() {
+        final String v = System.getProperty("java.version", "");
+        return parseMajor(v);
+    }
+
+    /** 运行 java -version 并解析大版本号；失败返回 -1。 */
+    private static int javaMajor(String javaBinary) {
+        try {
+            final ProcessBuilder pb = new ProcessBuilder(javaBinary, "-version");
+            pb.redirectErrorStream(true);
+            final Process p = pb.start();
+            final java.io.BufferedReader reader = new java.io.BufferedReader(new java.io.InputStreamReader(p.getInputStream()));
+            String line = reader.readLine();
+            final StringBuilder all = new StringBuilder();
+            while (line != null) {
+                all.append(line).append('\n');
+                line = reader.readLine();
+            }
+            p.waitFor();
+            final java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("version \"(\\d+)(?:\\.(\\d+))?").matcher(all.toString());
+            if (!m.find()) return -1;
+            int major = Integer.parseInt(m.group(1));
+            if (major == 1 && m.group(2) != null) {
+                major = Integer.parseInt(m.group(2)); // 1.8.0_504 -> 8
+            }
+            return major;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    private static int parseMajor(String v) {
+        if (v == null || v.isEmpty()) return -1;
+        final String[] parts = v.split("[.\\-_+]");
+        try {
+            int major = Integer.parseInt(parts[0]);
+            if (major == 1 && parts.length > 1) {
+                major = Integer.parseInt(parts[1]);
+            }
+            return major;
+        } catch (Throwable t) {
+            return -1;
+        }
+    }
+
+    private static boolean portOpen(String host, int port) {
+        Socket socket = new Socket();
+        try {
+            socket.connect(new InetSocketAddress(host, port), 300);
+            return true;
+        } catch (Exception e) {
+            return false;
+        } finally {
+            try {
+                socket.close();
+            } catch (Exception ignored) {
+            }
+        }
+    }
+}

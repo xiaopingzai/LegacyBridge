@@ -1,0 +1,11 @@
+name: LegacyBridge
+main: com.github.legacybridge.compat.LegacyCompatPlugin
+version: 3.0.35
+api-version: '1.13'
+folia-supported: true
+author: xiaopingzai
+description: 老版本客户端(b1.7.3-1.6.4)主端口接入桥，支持 Paper/Spigot/CraftBukkit/Purpur 等 1.8.8-26.4 核心
+commands:
+  legacy:
+    description: 查看 LegacyBridge 状态
+    usage: /legacy
