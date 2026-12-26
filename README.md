@@ -23,7 +23,7 @@ plugins/
 - 不需要另装 ViaVersion / ViaBackwards 插件；面板仍然只放行服务端主端口，组件只监听 `127.0.0.1`。
 - 缺少组件时插件会停用，并在控制台写明缺哪个文件、放到哪里。
 
-## 下载（国内镜像）
+## 下载（国内镜像 / GitHub 代理）
 
 GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release 完全一致（MD5 相同）：
 
@@ -37,6 +37,12 @@ GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release
 - ViaProxy 组件 `LegacyBridge-3.0.36-ViaProxy.jar`（53.0 MB）：https://aka.doubaocdn.com/s/0gkuWTwGxY
 - 完整包 `LegacyBridge-3.0.36-Full.zip`（56.6 MB）：https://aka.doubaocdn.com/s/ifz5jIpPGG
 - 源码 `LegacyBridge-3.0.36-source.zip`（59.0 MB）：https://aka.doubaocdn.com/s/rrlzDriNNA
+
+**GitHub 加速代理**：如果豆包 CDN 或 GitHub 都慢，在任意 GitHub 下载链接前加上 `https://gh-proxy.com/` 即可（第三方节点，实测 53 MB 的 ViaProxy 约 8 秒下完，MD5 一致）。例如：
+
+`https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.36/LegacyBridge-3.0.36-Paper.jar`
+
+该节点可能随时失效；失效时到 https://www.moretools.app/zh-CN/github-proxy 换一个可用节点，同样把原 GitHub 链接粘进去。
 
 ## 它做什么
 
