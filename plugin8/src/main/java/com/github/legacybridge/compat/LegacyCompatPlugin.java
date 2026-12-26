@@ -56,8 +56,11 @@ public class LegacyCompatPlugin extends JavaPlugin {
         try {
             proxy.start();
         } catch (Exception e) {
-            getLogger().severe(Messages.t("翻译代理启动失败：", "Translation proxy failed to start: ") + e.getMessage());
-            getLogger().severe(Messages.t("请确认本机有 Java 17+，或在 config.yml 里把 java-path 指向它。", "Make sure Java 17+ is available, or point java-path in config.yml to it."));
+            final String reason = String.valueOf(e.getMessage());
+            getLogger().severe(Messages.t("翻译代理启动失败：", "Translation proxy failed to start: ") + reason);
+            if (!reason.contains("缺少组件") && !reason.contains("Missing component")) {
+                getLogger().severe(Messages.t("请确认本机有 Java 17+，或在 config.yml 里把 java-path 指向它。", "Make sure Java 17+ is available, or point java-path in config.yml to it."));
+            }
             getServer().getPluginManager().disablePlugin(this);
             return;
         }

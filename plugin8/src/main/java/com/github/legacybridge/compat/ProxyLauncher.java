@@ -50,7 +50,7 @@ public class ProxyLauncher {
             throw new IllegalStateException(Messages.t("无法创建目录 ", "Unable to create directory ") + dir);
         }
         File jar = new File(dir, "LegacyBridge-Proxy.jar");
-        extract(jar);
+        locateOrExtract("LegacyBridge-Proxy.jar", jar, "Proxy");
         writeConfig(new File(dir, "config.toml"), backendPort);
 
         String java = resolveJava();
@@ -193,7 +193,7 @@ public class ProxyLauncher {
             throw new IllegalStateException(Messages.t("无法创建目录 ", "Unable to create directory ") + dir);
         }
         File jar = new File(dir, "ViaProxy.jar");
-        extractResource("ViaProxy.jar", jar);
+        locateOrExtract("ViaProxy.jar", jar, "ViaProxy");
         quietViaBackwards(dir);
         String java = resolveJava();
         plugin.getLogger().info(Messages.t("服务端核心 ", "Server core ") + mcVersion + Messages.t(" 需要协议桥接，启用 ViaProxy 链路（", " needs protocol bridging; enabling ViaProxy on port ") + viaPort + ")");
@@ -361,6 +361,74 @@ public class ProxyLauncher {
             }
             java.nio.file.Files.write(f.toPath(), text.getBytes("UTF-8"));
         } catch (Exception ignored) {
+        }
+    }
+
+    /**
+     * 3.0.36 起插件本身不再内嵌 ViaProxy.jar 与 LegacyBridge-Proxy.jar（57 MB），改为单独下载的组件。
+     * 查找顺序：目标位置 -> 数据目录根下的同名文件 -> 数据目录根下的 LegacyBridge-*-Proxy.jar / *-ViaProxy.jar
+     * -> 旧版内嵌资源（仅旧构建里有）。找到后复制到 target，目标位置已存在则直接使用。
+     */
+    private void locateOrExtract(String name, File target, String human) throws Exception {
+        final File dataDir = plugin.getDataFolder();
+        final String suffix = "ViaProxy.jar".equals(name) ? "-ViaProxy.jar" : "-Proxy.jar";
+        final java.util.List<File> candidates = new java.util.ArrayList<File>();
+        candidates.add(target);
+        candidates.add(new File(dataDir, name));
+        File[] files = dataDir.listFiles();
+        if (files != null) {
+            java.util.Arrays.sort(files, new java.util.Comparator<File>() {
+                @Override
+                public int compare(File a, File b) { return a.getName().compareTo(b.getName()); }
+            });
+            for (File f : files) {
+                String n = f.getName();
+                if (f.isFile() && n.startsWith("LegacyBridge") && n.endsWith(suffix) && !n.equals(name)) {
+                    candidates.add(f);
+                }
+            }
+        }
+        for (File c : candidates) {
+            if (!c.isFile() || c.length() < 1024L * 1024L) continue;
+            if (!target.equals(c)) {
+                if (!target.getParentFile().exists() && !target.getParentFile().mkdirs()) {
+                    throw new IllegalStateException(Messages.t("无法创建目录 ", "Unable to create directory ") + target.getParentFile());
+                }
+                copyFile(c, target);
+                plugin.getLogger().info(Messages.t("已载入组件 ", "Loaded component ") + c.getName() + " -> " + target.getName());
+            } else {
+                plugin.getLogger().info(Messages.t("使用已有组件 ", "Using existing component ") + target.getName());
+            }
+            return;
+        }
+        InputStream in = plugin.getResource(name);
+        if (in != null) {
+            OutputStream out = new FileOutputStream(target);
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            out.close();
+            in.close();
+            return;
+        }
+        throw new IllegalStateException(Messages.t(
+                "缺少组件 " + name + "：请到 Release 下载 LegacyBridge-3.0.36-" + human + ".jar，放到 " + dataDir.getPath() + " 后重启服务端",
+                "Missing component " + name + ": download LegacyBridge-3.0.36-" + human + ".jar from the Release page into " + dataDir.getPath() + " and restart"));
+    }
+
+    private static void copyFile(File src, File dst) throws Exception {
+        InputStream in = new java.io.FileInputStream(src);
+        OutputStream out = new FileOutputStream(dst);
+        byte[] buf = new byte[65536];
+        int n;
+        boolean ok = false;
+        try {
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            ok = true;
+        } finally {
+            try { in.close(); } catch (Exception ignored) {}
+            try { out.close(); } catch (Exception ignored) {}
+            if (!ok) dst.delete();
         }
     }
 

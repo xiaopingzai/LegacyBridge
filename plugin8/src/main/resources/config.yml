@@ -1,4 +1,7 @@
 # LegacyBridge 兼容版（服务端核心 Paper / Spigot / CraftBukkit / Purpur 等 1.8.8 - 26.4）
+# 3.0.36 起精简包：翻译组件不内嵌。首次启动前请把 Release 附带的
+#   LegacyBridge-3.0.36-Proxy.jar 和 LegacyBridge-3.0.36-ViaProxy.jar
+# 放进 plugins/LegacyBridge/ ，插件会自动复制到位并拉起。
 # 默认主端口单端口分流：老客户端和现代客户端都连服务端原来的端口。
 # 插件在服务端监听端口最前面识别首包：
 #   老客户端 -> 本机内嵌翻译代理(proxy-port) -> 服务端
