@@ -422,7 +422,7 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
     <div class="sec-head">
       <div>
         <h2>客户端 Beta 1.7.3 到 1.16.5，核心五个</h2>
-        <p>老版本走翻译核心组件，过渡版本走 ViaProxy 组件；组件随 Release 单独下载、由插件自动拉起，在主端口按客户端首包自动分流。</p>
+        <p>老版本走翻译核心组件，过渡版本走 ViaProxy 组件；组件不进插件本体，缺失时由插件自动下载并拉起，在主端口按客户端首包自动分流。</p>
       </div>
       <span class="sec-coord">协议号 15 … 774</span>
     </div>
@@ -499,8 +499,8 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
   <section class="sec" id="via">
     <div class="sec-head">
       <div>
-        <h2>Via 不进插件，组件单独下载</h2>
-        <p>插件本体只有 51 KB，不再内嵌 ViaVersion、ViaBackwards 和 ViaProxy。首次安装把 Release 的两个组件放进 <span class="mono">plugins/LegacyBridge/</span>，其余自动完成。</p>
+        <h2>Via 不进插件，缺了自动下载</h2>
+        <p>插件本体只有 51 KB，不再内嵌 ViaVersion、ViaBackwards 和 ViaProxy。首次安装只放插件 jar，缺的两个组件插件自己下载（豆包 CDN 镜像优先），其余自动完成。</p>
       </div>
       <span class="sec-coord">插件 51 KB · 组件 8.0 MB + 53.0 MB</span>
     </div>
@@ -508,7 +508,7 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
     <ol class="chain" aria-label="连接经过的环节">
       <li><span class="chain-k">客户端首包</span><span class="chain-v">Beta 1.7.3 – 1.16.5，原地址原端口</span></li>
       <li><span class="chain-k">主端口分流</span><span class="chain-v">LegacyBridge 在服务端主端口最前面认首包</span></li>
-      <li><span class="chain-k">翻译核心 · ViaProxy</span><span class="chain-v">由插件从 plugins/LegacyBridge/ 载入并拉起，只监听 127.0.0.1</span></li>
+      <li><span class="chain-k">翻译核心 · ViaProxy</span><span class="chain-v">由插件下载或复用已有文件后载入并拉起，只监听 127.0.0.1</span></li>
       <li><span class="chain-k">服务端原管线</span><span class="chain-v">Paper / Spigot / CraftBukkit / Purpur / Folia</span></li>
     </ol>
 
