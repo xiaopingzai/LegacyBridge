@@ -12,6 +12,12 @@
 - 服务端把 384 格高的世界分成 LOW、HIGH 两条 256 格的高度带，按玩家所在高度自动切换，老客户端的 y 坐标跟着平移。
 - 支持 Paper、Spigot、CraftBukkit、Purpur、Folia（5 个 jar 内容完全一致，按自己的核心挑同名的一个即可）。
 
+## 安装前确认
+
+- 本机有 Java 17 以上（翻译核心是单独的 Java 17 进程；服务端本身用 Java 8 也行，在 `config.yml` 的 `java-path` 指到 Java 17 即可）。
+- **不需要**另外安装 ViaVersion / ViaBackwards 插件，也**不需要**单独运行 ViaProxy：它们和翻译核心都已经内嵌在这个 jar 里，首次启动自动释放到 `plugins/LegacyBridge/proxy/` 与 `plugins/LegacyBridge/viaproxy/` 并拉起。
+- 面板仍然只放行服务端主端口，翻译相关进程只监听 `127.0.0.1`。
+
 ## 安装
 
 1. 从 Release 下载 3.0.35 对应的 jar，放进 `plugins/`。

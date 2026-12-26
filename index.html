@@ -201,6 +201,20 @@ td.meta { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
 .shot figcaption b { font-weight: 400; color: var(--ink-2); }
 .fine { margin-top: 20px; font-size: 13px; color: var(--ink-3); }
 
+/* via / prerequisites */
+.chain { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 16px; background: var(--stone-850); overflow: hidden; margin-bottom: 40px; counter-reset: link; }
+.chain li { counter-increment: link; padding: 20px 24px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.chain li + li { border-left: 1px solid var(--line); }
+.chain li::before { content: "0" counter(link); font-family: var(--mono); font-size: 12px; color: var(--amber); }
+.chain-k { font-size: 15px; font-weight: 500; color: var(--ink); line-height: 1.5; }
+.chain-v { font-size: 13px; color: var(--ink-2); line-height: 1.5; }
+.via { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); gap: 48px; align-items: start; }
+.via .specs { border-top: 0; }
+.via .spec:first-child { padding-top: 4px; }
+.via-code pre { line-height: 1.85; white-space: pre; }
+.via-files { margin-top: 16px; }
+.via-files pre { line-height: 1.8; color: var(--ink-2); }
+
 /* install */
 .install { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; align-items: start; }
 .steps { list-style: none; counter-reset: step; display: flex; flex-direction: column; gap: 24px; }
@@ -247,6 +261,10 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
   .profile { max-width: 560px; }
   .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .install { grid-template-columns: 1fr; gap: 32px; }
+  .via { grid-template-columns: 1fr; gap: 32px; }
+  .chain { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .chain li:nth-child(3) { border-left: 0; }
+  .chain li:nth-child(n+3) { border-top: 1px solid var(--line); }
 }
 @media (max-width: 720px) {
   .wrap { padding: 0 20px; }
@@ -263,6 +281,9 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
   .table-wrap { overflow-x: auto; }
   th, td { padding: 12px 16px; }
   .gallery { grid-template-columns: 1fr; }
+  .chain { grid-template-columns: 1fr; }
+  .chain li + li { border-left: 0; border-top: 1px solid var(--line); }
+  .chain li:nth-child(3) { border-left: 0; }
   .profile { padding: 20px; }
   .band-readout { height: auto; flex-wrap: wrap; margin: -6px 0 14px; line-height: 1.5; }
 }
@@ -288,6 +309,7 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
       <a href="#height">高度带</a>
       <a href="#support">支持范围</a>
       <a href="#tested">实测</a>
+      <a href="#via">Via 前置</a>
       <a href="#install">安装</a>
       <a href="#download">下载</a>
       <a href="https://github.com/xiaopingzai/LegacyBridge">GitHub</a>
@@ -464,6 +486,76 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
       <figure class="shot"><img src="assets/shots/1.7.10-high.png" alt="Minecraft 1.7.10 客户端在 HIGH 带按 F3 显示 y=238 的绿宝石平台" loading="lazy"><figcaption><b>1.7.10 · HIGH 带</b><span>F3 y 238</span></figcaption></figure>
     </div>
     <p class="fine">说明：其它核心（Spigot / Purpur / CraftBukkit / Folia）与 1.17–1.21 客户端本轮未逐项回归；五个核心的 jar 内容完全一致。</p>
+  </section>
+
+  <section class="sec" id="via">
+    <div class="sec-head">
+      <div>
+        <h2>Via 不用另装，jar 里已经带了</h2>
+        <p>ViaVersion、ViaBackwards、ViaProxy 和翻译核心全部内嵌在同一个 jar 里，首次启动自动释放到 <span class="mono">plugins/LegacyBridge/</span> 并拉起。装之前只要确认 Java。</p>
+      </div>
+      <span class="sec-coord">内嵌 ViaVersion · ViaBackwards · ViaProxy</span>
+    </div>
+
+    <ol class="chain" aria-label="连接经过的环节">
+      <li><span class="chain-k">客户端首包</span><span class="chain-v">Beta 1.7.3 – 1.16.5，原地址原端口</span></li>
+      <li><span class="chain-k">主端口分流</span><span class="chain-v">LegacyBridge 在服务端主端口最前面认首包</span></li>
+      <li><span class="chain-k">内置翻译核心 · 内嵌 ViaProxy</span><span class="chain-v">由插件释放并拉起，只监听 127.0.0.1</span></li>
+      <li><span class="chain-k">服务端原管线</span><span class="chain-v">Paper / Spigot / CraftBukkit / Purpur / Folia</span></li>
+    </ol>
+
+    <div class="via">
+      <dl class="specs">
+        <div class="spec">
+          <dt>Java 17+</dt>
+          <dd>唯一要自己准备的前置
+            <small>翻译核心是单独的 Java 17 进程运行，插件本身 Java 8 就能跑。服务端开在 Java 8 也没关系，把 <span class="mono">config.yml</span> 里的 <span class="mono">java-path</span> 指向本机 Java 17 的 java 即可；留空则用系统默认 java。</small>
+          </dd>
+        </div>
+        <div class="spec">
+          <dt>不用另装 Via</dt>
+          <dd>不需要另外下载 ViaVersion / ViaBackwards 插件
+            <small>也不需要单独运行 ViaProxy 程序。首次启动由插件自动释放、自动拉起、退出服务端时一并关闭；内存上限翻译核心 256 MB、ViaProxy 384 MB。</small>
+          </dd>
+        </div>
+        <div class="spec">
+          <dt>已有 Via 插件</dt>
+          <dd>服务器里原来装的不用卸
+            <small>服务器里已经装了 ViaVersion / ViaBackwards 的话不用卸，它们继续在服务端管线里处理连接；LegacyBridge 只管自己从主端口分流出来的低协议号旧客户端。</small>
+          </dd>
+        </div>
+        <div class="spec">
+          <dt>不用开端口</dt>
+          <dd>面板仍然只放行服务端主端口
+            <small>翻译核心与 ViaProxy 只监听 <span class="mono">127.0.0.1</span> 上的本机端口，端口号默认自动选空闲的。</small>
+          </dd>
+        </div>
+      </dl>
+      <div class="via-side">
+      <div class="code via-code" aria-label="首次启动日志摘录">
+        <div class="code-head"><span>首次启动 · 控制台摘录（去掉了时间戳）</span><span>Paper 1.21.11</span></div>
+        <pre><span class="c">[LegacyBridge]</span> Enabling LegacyBridge v3.0.35
+<span class="c">[LegacyBridge]</span> 服务端核心 1.21.11 需要协议桥接，启用 ViaProxy 链路
+<span class="c">[LegacyBridge]</span> ViaProxy 已就绪，监听 <span class="v">127.0.0.1:26245</span>
+<span class="c">[LegacyBridge]</span> 使用 Java: …/bin/java
+<span class="c">[LegacyBridge]</span> 翻译代理已就绪，监听 <span class="v">127.0.0.1:26244</span>
+<span class="c">[LegacyBridge]</span>  接入方式：主端口 26240 单端口分流（无需额外端口）</pre>
+      </div>
+      <div class="code via-files" aria-label="首次启动后释放的文件">
+        <div class="code-head"><span>首次启动后自动释放</span><span>不用手动改</span></div>
+        <pre>plugins/LegacyBridge/
+├─ config.yml
+├─ proxy/                  <span class="c">内置翻译核心</span>
+│  ├─ LegacyBridge-Proxy.jar
+│  ├─ config.toml
+│  └─ proxy.log
+└─ viaproxy/               <span class="c">内嵌 ViaProxy</span>
+   ├─ ViaProxy.jar
+   ├─ viaproxy.yml
+   └─ viaversion.yml · viabackwards.yml · …</pre>
+      </div>
+      </div>
+    </div>
   </section>
 
   <section class="sec" id="install">
