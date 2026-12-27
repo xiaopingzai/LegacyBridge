@@ -1,6 +1,6 @@
 # LegacyBridge
 
-让 Beta 1.7.3 到 1.16.5 的老版本 Minecraft 客户端，直接连进 1.18 以上的新服务端，并且看得见 y<0 的地下矿层和 y>255 的高空建筑。
+让 Beta 1.7.3 到 1.16.5 的老版本 Minecraft 客户端，直接连进 Minecraft 1.8.8 – 26.4 的服务端，并且看得见 y<0 的地下矿层和 y>255 的高空建筑。
 
 - 在线主页：https://xiaopingzai.github.io/LegacyBridge/
 - 下载：https://github.com/xiaopingzai/LegacyBridge/releases/latest
@@ -49,7 +49,7 @@ GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release
 
 - 只装插件 jar，老客户端照旧连原来的服务器地址和端口（翻译组件缺失时自动下载）。
 - 服务端把 384 格高的世界分成 LOW、HIGH 两条 256 格的高度带，按玩家所在高度自动切换，老客户端的 y 坐标跟着平移。
-- 支持 Paper、Spigot、CraftBukkit、Purpur、Folia。
+- 支持 Paper、Spigot、CraftBukkit、Purpur、Folia 五个核心，同一个 jar 通吃 Minecraft 服务端 1.8.8 – 26.4（含 1.21.11、26.4），已逐版实测 43 个服务端版本。
 
 ## 安装
 

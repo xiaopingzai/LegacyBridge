@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>LegacyBridge — 老客户端直连新服，看得见 y&lt;0 与 y&gt;255 的方块</title>
-<meta name="description" content="LegacyBridge 是 Minecraft 服务端插件：Beta 1.7.3 到 1.16.5 的客户端直连 1.21.11 服务端原端口，y&lt;0 与 y&gt;255 的方块按两条高度带映射到 0–255。单插件 jar，不另开端口。">
+<meta name="description" content="LegacyBridge 是 Minecraft 服务端插件：Beta 1.7.3 到 1.16.5 的客户端直连 1.8.8 到 26.4（含 1.21.11）的服务端原端口，y&lt;0 与 y&gt;255 的方块按两条高度带映射到 0–255。单插件 jar，不另开端口。">
 <link rel="icon" href="assets/mark.svg" type="image/svg+xml">
 <style>
 @font-face {
@@ -200,6 +200,8 @@ td.meta { font-family: var(--mono); font-size: 12px; color: var(--ink-3); }
 .shot figcaption { display: flex; justify-content: space-between; gap: 8px; padding: 10px 12px; font-family: var(--mono); font-size: 12px; color: var(--ink-3); border-top: 1px solid var(--line); }
 .shot figcaption b { font-weight: 400; color: var(--ink-2); }
 .fine { margin-top: 20px; font-size: 13px; color: var(--ink-3); }
+.srv-tested { margin: 0 0 18px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--stone-850); font-family: var(--mono); font-size: 12.5px; line-height: 1.9; color: var(--ink-2); }
+.srv-tested b { color: var(--ink); font-weight: 600; }
 
 /* via / prerequisites */
 .chain { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border: 1px solid var(--line); border-radius: 16px; background: var(--stone-850); overflow: hidden; margin-bottom: 40px; counter-reset: link; }
@@ -330,9 +332,9 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
 
   <section class="hero" id="top">
     <div>
-      <p class="eyebrow">Minecraft 服务端插件 · Java 17+ · 插件本体 7.2 MB</p>
+      <p class="eyebrow">Minecraft 服务端插件 · 服务端 1.8.8 – 26.4 · Java 17+ · 插件本体 7.2 MB</p>
       <h1>老版本客户端直连新服，看得见 y&lt;0 和 y&gt;255 的方块</h1>
-      <p class="hero-sub">LegacyBridge 让 Beta 1.7.3 到 1.16.5 的客户端，直接连 1.21.11 服务端原来的端口。插件本体 7.2 MB，已内置 8 MB 的翻译核心，只有 53 MB 的 ViaProxy 组件在缺失时由插件自己从豆包 CDN 镜像或 GitHub 代理下载；不另开端口，也不用手动启动任何进程。地下的钻石层和高空的绿宝石平台，旧客户端里照常可见。</p>
+      <p class="hero-sub">LegacyBridge 让 Beta 1.7.3 到 1.16.5 的客户端，直接连 1.8.8 到 26.4（含 1.21.11）的服务端原来的端口。插件本体 7.2 MB，已内置 8 MB 的翻译核心，只有 53 MB 的 ViaProxy 组件在缺失时由插件自己从豆包 CDN 镜像或 GitHub 代理下载；不另开端口，也不用手动启动任何进程。地下的钻石层和高空的绿宝石平台，旧客户端里照常可见。</p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="https://aka.doubaocdn.com/s/62muvMdhT0">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
@@ -421,10 +423,10 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
   <section class="sec" id="support">
     <div class="sec-head">
       <div>
-        <h2>客户端 Beta 1.7.3 到 1.16.5，核心五个</h2>
-        <p>老版本走翻译核心，过渡版本走 ViaProxy 组件；翻译核心已内置进插件本体，只有 ViaProxy 缺失时由插件自动下载并拉起，在主端口按客户端首包自动分流。</p>
+        <h2>客户端 Beta 1.7.3 – 1.16.5，服务端 1.8.8 – 26.4</h2>
+        <p>同一个插件 jar 通吃 1.8.8 到 26.4 的服务端，按核心只换个文件名。老客户端走翻译核心，过渡版本走 ViaProxy 组件；翻译核心已内置进插件本体，只有 ViaProxy 缺失时由插件自动下载并拉起，在主端口按客户端首包自动分流。</p>
       </div>
-      <span class="sec-coord">协议号 15 … 774</span>
+      <span class="sec-coord">客户端协议号 15 … 774 · 服务端 43 个版本实测</span>
     </div>
     <dl class="specs">
       <div class="spec">
@@ -440,10 +442,16 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
         </dd>
       </div>
       <div class="spec">
+        <dt>服务端版本</dt>
+        <dd>Minecraft 1.8.8 – 26.4（43 个版本实测通过）
+          <small>同一个插件 jar 通用，已在 Paper 上逐版实测：1.8.8、1.9.4、1.10.2、1.11.2、1.12.1、1.12.2、1.13.1、1.13.2、1.14.3、1.14.4、1.15.1、1.15.2、1.16.1–1.16.5、1.17.1、1.18.1、1.18.2、1.19.1–1.19.4、1.20.1、1.20.2、1.20.4、1.20.5、1.20.6、1.21.1、1.21.3–1.21.11、26.1.2–26.4。每个版本都能正常启动、插件启用、翻译组件就绪并接入旧客户端；范围内的其它小版本（如 1.12、1.13.2 以外的补丁版）同一份 jar 同样适用。</small>
+        </dd>
+      </div>
+      <div class="spec">
         <dt>服务端核心</dt>
         <dd>
           <span class="chips"><span class="chip">Paper</span><span class="chip">Spigot</span><span class="chip">CraftBukkit</span><span class="chip">Purpur</span><span class="chip">Folia</span></span>
-          <small>配置文件标注支持 1.8.8 – 26.4 核心；内嵌翻译核心需要 Java 17 以上，留空则用服务端自己的 java。</small>
+          <small>五个核心共用同一个 jar，按核心只换文件名；以上服务端版本对五个核心通用。内嵌翻译核心需要 Java 17 以上，留空则用服务端自己的 java。</small>
         </dd>
       </div>
       <div class="spec">
@@ -458,11 +466,12 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
   <section class="sec" id="tested">
     <div class="sec-head">
       <div>
-        <h2>10 个真实客户端，在 Paper 1.21.11 上逐版实测</h2>
-        <p>每个版本都是官方客户端真实进服截的图：LOW 带站在钻石平台上，HIGH 带站到绿宝石平台上按 F3 看坐标。</p>
+        <h2>10 个真实客户端 × 43 个服务端版本，逐版实测</h2>
+        <p>客户端：每个版本都是官方客户端在 Paper 1.21.11 上真实进服截的图，LOW 带站在钻石平台上，HIGH 带站到绿宝石平台上按 F3 看坐标。</p>
       </div>
       <span class="sec-coord">Paper 1.21.11 · 3.0.34 / 3.0.35</span>
     </div>
+    <p class="srv-tested"><b>服务端实测 43 个版本</b>（1.8.8 – 26.4，Paper）：1.8.8 · 1.9.4 · 1.10.2 · 1.11.2 · 1.12.1 · 1.12.2 · 1.13.1 · 1.13.2 · 1.14.3 · 1.14.4 · 1.15.1 · 1.15.2 · 1.16.1 · 1.16.2 · 1.16.3 · 1.16.4 · 1.16.5 · 1.17.1 · 1.18.1 · 1.18.2 · 1.19.1 · 1.19.2 · 1.19.3 · 1.19.4 · 1.20.1 · 1.20.2 · 1.20.4 · 1.20.5 · 1.20.6 · 1.21.1 · 1.21.3 · 1.21.4 · 1.21.5 · 1.21.6 · 1.21.7 · 1.21.8 · 1.21.9 · 1.21.10 · 1.21.11 · 26.1.2 · 26.2 · 26.3 · 26.4，全部正常启动、插件启用、翻译组件就绪并成功接入旧客户端。</p>
     <div class="table-wrap">
       <table aria-label="客户端实测矩阵">
         <thead>
@@ -617,7 +626,7 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
     <div class="sec-head">
       <div>
         <h2>下载 3.0.40</h2>
-        <p>只需要下一个插件本体（每个核心 7.2 MB，内容完全相同，选一个，内含 8 MB 翻译核心）。ViaProxy 组件不用手动下：缺的话插件启动时自己会从豆包 CDN 镜像下载；离线安装或想提前放好，再下 ViaProxy 或完整包。</p>
+        <p>只需要下一个插件本体（每个核心 7.2 MB，内容完全相同，选一个，内含 8 MB 翻译核心）。<b>适用服务端：Minecraft 1.8.8 – 26.4</b>（含 1.21.11、26.4），Paper / Spigot / CraftBukkit / Purpur / Folia 通用。ViaProxy 组件不用手动下：缺的话插件启动时自己会从豆包 CDN 镜像下载；离线安装或想提前放好，再下 ViaProxy 或完整包。</p>
       </div>
       <span class="sec-coord">v3.0.40 · 2026-12-26</span>
     </div>
