@@ -20,7 +20,7 @@ public class ProxyLauncher {
     /** 3.0.38 起组件自动下载：翻译核心 / ViaProxy 的固定文件（二进制在各版本间不变）及 MD5。 */
     private static final String CDN_PROXY_ID = "ve2yuU6qoE";
     private static final String CDN_VIAPROXY_ID = "MQec2IAFO0";
-    private static final String MD5_PROXY = "d41eae2b203ad7a1c3d41177522fbe60";
+    private static final String MD5_PROXY = "e494ff42c605d7470d65bc35bff92f8d";
     private static final String MD5_VIAPROXY = "c95303947a6eb1b41bfa4f1943ccb1a9";
     private static final String RELEASE_BASE = "https://github.com/xiaopingzai/LegacyBridge/releases/download/v";
     private static final String PROXY_PREFIX = "https://gh-proxy.com/";
@@ -72,7 +72,7 @@ public class ProxyLauncher {
                 + Messages.t("由 ViaBackwards 窗口补丁在协议层统一处理（主世界 ±64，翻译核心不再二次偏移）",
                              "handled once in the protocol layer by the ViaBackwards window patch (overworld ±64; no second shift in the translation core)"));
         ProcessBuilder pb = new ProcessBuilder(java,
-                "-Xms64M", "-Xmx256M", "-XX:+UseSerialGC",
+                "-Xms64M", "-Xmx" + heapMb(false) + "M", "-XX:+UseSerialGC",
                 "-Dlegacybridge.yoffset=" + yOffset, "-Dlegacybridge.rawshift=" + rawShift,
                 "-jar", jar.getAbsolutePath());
         pb.directory(dir);
@@ -218,7 +218,7 @@ public class ProxyLauncher {
         // ViaProxy 自带最低内存检查（<256MB 直接退出）；部分 JVM 版本 256M 堆可用值略低于 256MiB，
         // 这里给到 384M，避免 ViaProxy 启动即报 "less than 256MB of RAM"。
         ProcessBuilder pb = new ProcessBuilder(java,
-                "-Xms64M", "-Xmx384M", "-XX:+UseSerialGC",
+                "-Xms64M", "-Xmx" + heapMb(true) + "M", "-XX:+UseSerialGC",
                 "-jar", jar.getAbsolutePath(), "cli");
         pb.directory(dir);
         pb.redirectErrorStream(true);
@@ -384,6 +384,35 @@ public class ProxyLauncher {
     private void locateOrExtract(String name, File target, String human) throws Exception {
         final File dataDir = plugin.getDataFolder();
         final String suffix = "ViaProxy.jar".equals(name) ? "-ViaProxy.jar" : "-Proxy.jar";
+        // 3.0.41：翻译核心（LegacyBridge-Proxy.jar，8 MB）内置在插件 jar 里，和插件同版本。
+        // 必须先于“本地已有文件”检查直接释放覆盖：否则升级插件后 plugins/LegacyBridge/proxy/ 里
+        // 3.0.40 及更早的旧翻译核心会被继续沿用，新插件里的修复永远不生效。
+        // ViaProxy.jar 没有内置资源（plugin.getResource 返回 null），会落到后面的查找/下载流程。
+        InputStream embedded = plugin.getResource(name);
+        if (embedded != null) {
+            if (!target.getParentFile().exists() && !target.getParentFile().mkdirs()) {
+                throw new IllegalStateException(Messages.t("无法创建目录 ", "Unable to create directory ") + target.getParentFile());
+            }
+            File tmp = new File(target.getParentFile(), target.getName() + ".tmp");
+            OutputStream out = new FileOutputStream(tmp);
+            byte[] buf = new byte[65536];
+            int n;
+            try {
+                while ((n = embedded.read(buf)) > 0) out.write(buf, 0, n);
+            } finally {
+                try { out.close(); } catch (Exception ignored) {}
+                try { embedded.close(); } catch (Exception ignored) {}
+            }
+            boolean replaced = target.exists();
+            if (replaced) target.delete();
+            if (!tmp.renameTo(target)) {
+                copyFile(tmp, target);
+                tmp.delete();
+            }
+            plugin.getLogger().info(Messages.t(replaced ? "已更新内置组件 " : "已释放内置组件 ",
+                    replaced ? "Updated built-in component " : "Extracted built-in component ") + name + " -> " + target.getName());
+            return;
+        }
         final java.util.List<File> candidates = new java.util.ArrayList<File>();
         candidates.add(target);
         candidates.add(new File(dataDir, name));
@@ -411,27 +440,6 @@ public class ProxyLauncher {
             } else {
                 plugin.getLogger().info(Messages.t("使用已有组件 ", "Using existing component ") + target.getName());
             }
-            return;
-        }
-        // 3.0.40：翻译核心（LegacyBridge-Proxy.jar，8 MB）内置在插件 jar 里，直接释放到目标位置，不需要也不尝试下载
-        InputStream in = plugin.getResource(name);
-        if (in != null) {
-            if (!target.getParentFile().exists() && !target.getParentFile().mkdirs()) {
-                throw new IllegalStateException(Messages.t("无法创建目录 ", "Unable to create directory ") + target.getParentFile());
-            }
-            File tmp = new File(target.getParentFile(), target.getName() + ".tmp");
-            OutputStream out = new FileOutputStream(tmp);
-            byte[] buf = new byte[65536];
-            int n;
-            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-            out.close();
-            in.close();
-            if (target.exists()) target.delete();
-            if (!tmp.renameTo(target)) {
-                copyFile(tmp, target);
-                tmp.delete();
-            }
-            plugin.getLogger().info(Messages.t("已释放内置组件 ", "Extracted built-in component ") + name + " -> " + target.getName());
             return;
         }
         // 3.0.38：本地找不到组件时自动下载（豆包 CDN 镜像 -> GitHub 代理 -> GitHub 原站），下载到数据目录后载入
@@ -771,6 +779,40 @@ public class ProxyLauncher {
         } catch (Throwable t) {
             return -1;
         }
+    }
+
+    /**
+     * 3.0.41：代理进程堆上限按物理内存自动放大（ViaProxy 默认 384M、翻译核心 256M）。
+     * 26.4 协议链（ViaVersion + ViaBackwards + ViaLegacy）在 384M 下老年代很容易跑到 80% 以上，
+     * 大世界 / 视野调大 / 多人同时在线时会频繁 Full GC（卡顿）甚至堆耗尽。
+     * 规则：ViaProxy 取 物理内存/8（384M–1024M），翻译核心取 物理内存/16（256M–512M）；读不到物理内存时用默认值。
+     */
+    private static int heapMb(boolean viaProxy) {
+        final int base = viaProxy ? 384 : 256;
+        final int cap = viaProxy ? 1024 : 512;
+        final long total = totalRamMb();
+        if (total <= 0L) return base;
+        final long byRam = viaProxy ? total / 8L : total / 16L;
+        final int mb = (int) Math.max(base, Math.min(cap, byRam));
+        return mb;
+    }
+
+    private static long totalRamMb() {
+        try {
+            java.lang.management.OperatingSystemMXBean osBean = java.lang.management.ManagementFactory.getOperatingSystemMXBean();
+            if (osBean instanceof com.sun.management.OperatingSystemMXBean) {
+                com.sun.management.OperatingSystemMXBean sun = (com.sun.management.OperatingSystemMXBean) osBean;
+                long bytes;
+                try {
+                    bytes = sun.getTotalMemorySize();
+                } catch (Throwable t) {
+                    bytes = sun.getTotalPhysicalMemorySize();
+                }
+                if (bytes > 0L) return bytes / (1024L * 1024L);
+            }
+        } catch (Throwable ignored) {
+        }
+        return -1L;
     }
 
     private static boolean portOpen(String host, int port) {
