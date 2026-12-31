@@ -5,6 +5,13 @@
 - 在线主页：https://xiaopingzai.github.io/LegacyBridge/
 - 下载：https://github.com/xiaopingzai/LegacyBridge/releases/latest
 
+## 3.0.43：修好老客户端丢物品、挖方块被踢
+
+3.0.43 相对 3.0.42 的改动：
+
+- 修掉「丢物品、挖方块时被踢」：老客户端按 Q 丢东西、按住左键挖方块时，有些服务器会把玩家踢出，屏幕显示 `An unhandled error occurred… InformativeException`。原因是 ViaProxy 自带的协议转换组件里有个小毛病，现在由插件自带的补丁自动修正，启动日志里看到 `已释放 ViaProxy 协议补丁 LegacyBridge-ViaPatch.jar` 即已生效，不用手动改任何文件。
+- 3.0.42 的诊断文件照旧保留：真遇到别的翻译出错，`plugins/LegacyBridge/proxy/翻译错误-日期-时间.txt` 还是会自动生成，发给作者即可。
+
 ## 3.0.42：翻译出错时自动存一份诊断文件，发一个文件就能定位
 
 3.0.42 相对 3.0.41 的改动：
@@ -25,15 +32,15 @@
 
 ```
 plugins/
-├─ LegacyBridge-3.0.42-Paper.jar        ← 按核心选同名的一个（Paper/Spigot/CraftBukkit/Purpur/Folia，内容相同，约 7.2 MB）
+├─ LegacyBridge-3.0.43-Paper.jar        ← 按核心选同名的一个（Paper/Spigot/CraftBukkit/Purpur/Folia，内容相同，约 7.2 MB）
 └─ LegacyBridge/                        ← 首次启动自动生成
-   ├─ LegacyBridge-3.0.42-ViaProxy.jar   ← 自动下载（ViaProxy 组件，53.0 MB）
+   ├─ LegacyBridge-3.0.43-ViaProxy.jar   ← 自动下载（ViaProxy 组件，53.0 MB）
    ├─ proxy/                            ← 内置翻译核心自动释放到这里
    └─ viaproxy/                         ← ViaProxy 自动复制到位
 ```
 
 - 只需要把插件 jar 放进 `plugins/`。缺 ViaProxy 时插件会自己下载：自定义地址（若有）→ 豆包 CDN 镜像 → GitHub 加速代理 `gh-proxy.com` → GitHub 原站；豆包 CDN 打不开或卡住（连接 8 秒、30 秒无新数据）会自动切到 `gh-proxy.com`（新发布文件代理偶尔先回 404，会隔 2 秒重试一次），校验 MD5 后存到 `plugins/LegacyBridge/` 并拉起。
-- 离线环境想手动放：下 `LegacyBridge-3.0.42-ViaProxy.jar` 放进 `plugins/LegacyBridge/` 即可；已有的旧版本 ViaProxy 组件（文件名以 `-ViaProxy.jar` 结尾）直接复用。
+- 离线环境想手动放：下 `LegacyBridge-3.0.43-ViaProxy.jar` 放进 `plugins/LegacyBridge/` 即可；已有的旧版本 ViaProxy 组件（文件名以 `-ViaProxy.jar` 结尾）直接复用。
 - 从 3.0.35 – 3.0.39 升级：直接替换插件 jar 重启，已有组件照常复用。
 - `config.yml` 的 `auto-download-components: true` 可关闭自动下载，`component-download-urls: []` 可指定自己的镜像地址。
 - 本机需要有 Java 17 以上（翻译核心是单独的 Java 17 进程；服务端本身用 Java 8 也行，在 `config.yml` 的 `java-path` 指到 Java 17 即可）。
@@ -44,18 +51,18 @@ plugins/
 GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release 完全一致（MD5 相同）：
 
 - 插件本体（五个核心内容相同，按自己用的核心选一个）：
-  - Paper：https://aka.doubaocdn.com/s/twQU23G5X7
-  - Spigot：https://aka.doubaocdn.com/s/01PVj1sXti
-  - CraftBukkit：https://aka.doubaocdn.com/s/gMJ8OhMNs6
-  - Purpur：https://aka.doubaocdn.com/s/JMUzklJkbO
-  - Folia：https://aka.doubaocdn.com/s/x9oXs6D04S
-- ViaProxy 组件 `LegacyBridge-3.0.42-ViaProxy.jar`（53.0 MB，唯一需要下载的组件）：https://aka.doubaocdn.com/s/MQec2IAFO0
-- 完整包 `LegacyBridge-3.0.42-Full.zip`（56.6 MB）：https://aka.doubaocdn.com/s/sXmcEh8Vng
-- 源码 `LegacyBridge-3.0.42-source.zip`（59.0 MB）：https://aka.doubaocdn.com/s/nhb4Zd120Y
+  - Paper：https://aka.doubaocdn.com/s/DfUT3Dz45Q
+  - Spigot：https://aka.doubaocdn.com/s/0iNKK2asFj
+  - CraftBukkit：https://aka.doubaocdn.com/s/s7zGnWTIYB
+  - Purpur：https://aka.doubaocdn.com/s/DgfQIrIBIF
+  - Folia：https://aka.doubaocdn.com/s/nfrFPRb0Lt
+- ViaProxy 组件 `LegacyBridge-3.0.43-ViaProxy.jar`（53.0 MB，唯一需要下载的组件）：https://aka.doubaocdn.com/s/MQec2IAFO0
+- 完整包 `LegacyBridge-3.0.43-Full.zip`（56.6 MB）：https://aka.doubaocdn.com/s/FZuhxyZCL0
+- 源码 `LegacyBridge-3.0.43-source.zip`（59.6 MB）：https://aka.doubaocdn.com/s/5yrARZbUUK
 
 **GitHub 加速代理**：如果豆包 CDN 或 GitHub 都慢，在任意 GitHub 下载链接前加上 `https://gh-proxy.com/` 即可（第三方节点，实测 53 MB 的 ViaProxy 约 8 秒下完，MD5 一致）。例如：
 
-`https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.42/LegacyBridge-3.0.42-Paper.jar`
+`https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.43/LegacyBridge-3.0.43-Paper.jar`
 
 该节点可能随时失效；失效时到 https://www.moretools.app/zh-CN/github-proxy 换一个可用节点，同样把原 GitHub 链接粘进去。
 
@@ -75,7 +82,7 @@ GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release
 
 ## 实测情况
 
-3.0.35 在 Paper 1.21.11 上用真实客户端跑过 1.7.10、1.8.9、1.9.4、1.10.2、1.11.2、1.12.2、1.13.2、1.14.4、1.15.2、1.16.5 共 10 个版本，均能进服并在两条高度带看到对应方块。3.0.36 精简包在 Paper 1.21.11 全新空目录复测：1.14.4、1.7.10、1.6.4 均可进服；3.0.37 复测 1.7.10、1.6.4 进服成功；3.0.38 在 Paper 1.21.11 全新目录只放插件 jar：组件自动从豆包 CDN 镜像下载并通过 MD5 校验、自动载入，1.6.4 进服成功；3.0.40 把豆包 CDN 镜像屏蔽后复测：自动切到 GitHub 代理 gh-proxy.com 下载两个组件并通过 MD5 校验、拉起就绪，1.6.4 进服成功；3.0.41 在 Paper 26.4 复测：旧版翻译核心被插件内置新版自动覆盖（日志「已更新内置组件 LegacyBridge-Proxy.jar」），1.6.4 客户端正常进服；3.0.42 在 Paper 26.4 复测：旧翻译核心再次被自动覆盖为新版，1.6.4 客户端（ViaFabricPlus 1.6.4 模式）进服、聊天与白天场景正常，出错诊断文件格式已单测通过。其它服务端核心和 1.17 以上客户端未逐项回归。
+3.0.35 在 Paper 1.21.11 上用真实客户端跑过 1.7.10、1.8.9、1.9.4、1.10.2、1.11.2、1.12.2、1.13.2、1.14.4、1.15.2、1.16.5 共 10 个版本，均能进服并在两条高度带看到对应方块。3.0.36 精简包在 Paper 1.21.11 全新空目录复测：1.14.4、1.7.10、1.6.4 均可进服；3.0.37 复测 1.7.10、1.6.4 进服成功；3.0.38 在 Paper 1.21.11 全新目录只放插件 jar：组件自动从豆包 CDN 镜像下载并通过 MD5 校验、自动载入，1.6.4 进服成功；3.0.40 把豆包 CDN 镜像屏蔽后复测：自动切到 GitHub 代理 gh-proxy.com 下载两个组件并通过 MD5 校验、拉起就绪，1.6.4 进服成功；3.0.41 在 Paper 26.4 复测：旧版翻译核心被插件内置新版自动覆盖（日志「已更新内置组件 LegacyBridge-Proxy.jar」），1.6.4 客户端正常进服；3.0.42 在 Paper 26.4 复测：旧翻译核心再次被自动覆盖为新版，1.6.4 客户端（ViaFabricPlus 1.6.4 模式）进服、聊天与白天场景正常，出错诊断文件格式已单测通过；3.0.43 在 Paper 26.4 复测：1.6.4 客户端按 Q 丢物品、Ctrl+Q 丢一组、放方块、按住左键挖方块全部正常，不再被踢（viaproxy 日志 0 报错）。其它服务端核心和 1.17 以上客户端未逐项回归。
 
 ## 目录
 
@@ -83,8 +90,9 @@ GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release
 - `plugin8/`：插件本体源码（`src/main/java` 与 `plugin.yml`、`config.yml`）。
 - `core-src/`：翻译核心源码（b1.7.3–1.6.4 客户端协议翻译，源自 Beta2Release，含 1.6.4 支持与乱码/踢出提示修复；构建见 `core-src/README.md`）。
 - `patches/`：ViaProxy 内的高度带补丁源码（1.17 / 1.18 协议）。
+- `via-patch/`：ViaProxy 协议覆盖补丁源码（修复丢物品 / 挖方块被踢，编译成 `LegacyBridge-ViaPatch.jar` 随插件内置）。
 - `docs/`：协议覆盖表与更新说明。
-- Release 里的 `source.zip` 是完整源码包（插件源码 + 翻译核心源码 + 两个组件 jar）。
+- Release 里的 `source.zip` 是完整源码包（插件源码 + 翻译核心源码 + 协议补丁源码 + 两个组件 jar）。
 
 ## 许可与致谢
 

@@ -206,6 +206,7 @@ public class ProxyLauncher {
         File jar = new File(dir, "ViaProxy.jar");
         locateOrExtract("ViaProxy.jar", jar, "ViaProxy");
         quietViaBackwards(dir);
+        extractViaPatch(dir);
         String java = resolveJava();
         plugin.getLogger().info(Messages.t("服务端核心 ", "Server core ") + mcVersion + Messages.t(" 需要协议桥接，启用 ViaProxy 链路（", " needs protocol bridging; enabling ViaProxy on port ") + viaPort + ")");
         final String viaTarget = viaTargetVersion(mcVersion);
@@ -352,6 +353,44 @@ public class ProxyLauncher {
     }
 
     /** 让 ViaBackwards 不再打印“世界高度不支持”“缺少某某模拟”这类提示，保持日志干净。 */
+    /**
+     * 3.0.43：释放 ViaProxy 覆盖补丁（LegacyBridge-ViaPatch.jar）到 viaproxy/jars/。
+     * ViaProxy 启动时会把 jars/ 下的 jar 加载到类路径最前（日志 "Loaded overriding jar"），
+     * 用来修内置 ViaBackwards 1.17/1.18 处理器对 PLAYER_ACTION 朝向字段用错类型的问题：
+     * 老客户端丢物品、挖方块等操作会触发 "Unable to read type Unsigned Byte, found ByteType" 被踢。
+     */
+    private void extractViaPatch(File dir) {
+        try {
+            InputStream in = plugin.getResource("LegacyBridge-ViaPatch.jar");
+            if (in == null) {
+                return;
+            }
+            File jars = new File(dir, "jars");
+            if (!jars.isDirectory() && !jars.mkdirs()) {
+                return;
+            }
+            File target = new File(jars, "LegacyBridge-ViaPatch.jar");
+            File tmp = new File(jars, "LegacyBridge-ViaPatch.jar.tmp");
+            OutputStream out = new FileOutputStream(tmp);
+            byte[] buf = new byte[16384];
+            int n;
+            try {
+                while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            } finally {
+                try { out.close(); } catch (Exception ignored) {}
+                try { in.close(); } catch (Exception ignored) {}
+            }
+            if (target.exists()) target.delete();
+            if (!tmp.renameTo(target)) {
+                copyFile(tmp, target);
+                tmp.delete();
+            }
+            plugin.getLogger().info(Messages.t("已释放 ViaProxy 协议补丁 ", "Extracted ViaProxy protocol patch ") + target.getName());
+        } catch (Throwable t) {
+            plugin.getLogger().warning(Messages.t("释放 ViaProxy 协议补丁失败: ", "Failed to extract ViaProxy protocol patch: ") + t);
+        }
+    }
+
     private void quietViaBackwards(File dir) {
         try {
             File f = new File(dir, "viabackwards.yml");
