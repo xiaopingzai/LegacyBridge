@@ -17,11 +17,11 @@ import java.security.MessageDigest;
  * 释放并拉起独立翻译代理（Java 17 进程）。
  */
 public class ProxyLauncher {
-    /** 3.0.38 起组件自动下载：翻译核心 / ViaProxy 的固定文件（二进制在各版本间不变）及 MD5。 */
+    /** 3.0.38 起组件自动下载：翻译核心 / ViaProxy 的豆包 CDN 镜像 ID 及 MD5；3.0.45 起 ViaProxy 组件升到 3.5.1（支持 26.4.1）。 */
     private static final String CDN_PROXY_ID = "ve2yuU6qoE";
-    private static final String CDN_VIAPROXY_ID = "MQec2IAFO0";
+    private static final String CDN_VIAPROXY_ID = "BAqspyDSVi";
     private static final String MD5_PROXY = "f767644edcb9ce552fcc38617f9bddf8";
-    private static final String MD5_VIAPROXY = "c95303947a6eb1b41bfa4f1943ccb1a9";
+    private static final String MD5_VIAPROXY = "95227c759681befdcf93aaa3aef45bd5";
     private static final String RELEASE_BASE = "https://github.com/xiaopingzai/LegacyBridge/releases/download/v";
     private static final String PROXY_PREFIX = "https://gh-proxy.com/";
 
@@ -211,11 +211,11 @@ public class ProxyLauncher {
         plugin.getLogger().info(Messages.t("服务端核心 ", "Server core ") + mcVersion + Messages.t(" 需要协议桥接，启用 ViaProxy 链路（", " needs protocol bridging; enabling ViaProxy on port ") + viaPort + ")");
         final String viaTarget = viaTargetVersion(mcVersion);
         plugin.getLogger().info(Messages.t("ViaProxy 目标版本: ", "ViaProxy target version: ") + viaTarget + (viaTarget.equals(mcVersion) ? "" : Messages.t("（服务端 ", " (server ") + mcVersion + ")"));
-        if (newerThan264(mcVersion)) {
-            plugin.getLogger().warning(Messages.t("内置翻译核心 ViaProxy 3.5.0 最高支持到 26.4（协议 778），当前服务端 " + mcVersion
-                            + " 超过该范围：老客户端可能无法通过翻译核心进入，需要等待翻译核心升级到 26.4.1（协议 779）版本",
-                    "Bundled ViaProxy 3.5.0 supports up to 26.4 (protocol 778); server " + mcVersion
-                            + " is newer, so legacy clients may be unable to join via the translation core until it is upgraded to 26.4.1 (protocol 779)"));
+        if (newerThan2641(mcVersion)) {
+            plugin.getLogger().warning(Messages.t("内置翻译核心 ViaProxy 3.5.1 最高支持到 26.4.1（协议 779），当前服务端 " + mcVersion
+                            + " 超过该范围：老客户端可能无法通过翻译核心进入，需要等待翻译核心支持该版本",
+                    "Bundled ViaProxy 3.5.1 supports up to 26.4.1 (protocol 779); server " + mcVersion
+                            + " is newer, so legacy clients may be unable to join via the translation core until it is updated"));
         }
         // 不通过命令行传 --target-version：Windows 的 ProcessBuilder 会重新转义引号，
         // "26.2" 被当成 YAML 数字(Double)时 ViaProxy 会停在 Failed to load CLI arguments 不退出也不监听，
@@ -317,8 +317,8 @@ public class ProxyLauncher {
         }
     }
 
-    /** 服务端版本是否比内置 ViaProxy 3.5.0 支持的最高版本 26.4 还新（如 26.4.1、26.5）。 */
-    private static boolean newerThan264(String mcVersion) {
+    /** 服务端版本是否比内置 ViaProxy 3.5.1 支持的最高版本 26.4.1 还新（如 26.5）。 */
+    private static boolean newerThan2641(String mcVersion) {
         if (mcVersion == null) return false;
         try {
             final String[] p = mcVersion.split("-")[0].split("\\.");
@@ -329,7 +329,7 @@ public class ProxyLauncher {
             final int minor = Integer.parseInt(p[1]);
             if (minor > 4) return true;
             if (minor < 4) return false;
-            return p.length > 2 && Integer.parseInt(p[2]) > 0;
+            return p.length > 2 && Integer.parseInt(p[2]) > 1;
         } catch (Throwable t) {
             return false;
         }
@@ -337,7 +337,7 @@ public class ProxyLauncher {
 
     /**
      * ViaProxy 的版本名有的是合并段（如 1.21-1.21.1），直接传 1.21.1 可能识别不到。
-     * 这里把常见的精确版本映射到 ViaProxy 3.5.0 的规范名称。
+     * 这里把常见的精确版本映射到 ViaProxy 3.5.1 的规范名称。
      */
     private static String viaTargetVersion(String mcVersion) {
         switch (mcVersion) {
@@ -496,31 +496,31 @@ public class ProxyLauncher {
                 }
             }
         }
+        // 3.0.45：ViaProxy 组件升到 3.5.1（支持 26.4.1）后，本地已有的旧版 -ViaProxy.jar 要按 MD5 区分：
+        // 校验一致的直接复用；只有旧版（MD5 不一致）时先记下来，优先尝试下载新版，下载不到（离线 / 关闭自动下载）再退回旧版。
+        final boolean via = "ViaProxy.jar".equals(name);
+        final String expectedMd5 = via ? MD5_VIAPROXY : MD5_PROXY;
+        File fallback = null;
         for (File c : candidates) {
             if (!c.isFile() || c.length() < 1024L * 1024L) continue;
-            if (!target.equals(c)) {
-                if (!target.getParentFile().exists() && !target.getParentFile().mkdirs()) {
-                    throw new IllegalStateException(Messages.t("无法创建目录 ", "Unable to create directory ") + target.getParentFile());
-                }
-                copyFile(c, target);
-                plugin.getLogger().info(Messages.t("已载入组件 ", "Loaded component ") + c.getName() + " -> " + target.getName());
-            } else {
-                plugin.getLogger().info(Messages.t("使用已有组件 ", "Using existing component ") + target.getName());
+            if (via && expectedMd5 != null && !expectedMd5.equalsIgnoreCase(md5Of(c))) {
+                if (fallback == null) fallback = c;
+                continue;
             }
+            useComponent(c, target);
             return;
         }
-        // 3.0.38：本地找不到组件时自动下载（豆包 CDN 镜像 -> GitHub 代理 -> GitHub 原站），下载到数据目录后载入
         // 3.0.38：本地找不到组件时自动下载（豆包 CDN 镜像 -> GitHub 代理 -> GitHub 原站），下载到数据目录后载入
         String ver0 = plugin.getDescription().getVersion();
         File downloaded = new File(dataDir, "LegacyBridge-" + ver0 + "-" + human + ".jar");
         if (tryDownloadComponent(human, downloaded)) {
-            if (!target.equals(downloaded)) {
-                if (!target.getParentFile().exists() && !target.getParentFile().mkdirs()) {
-                    throw new IllegalStateException(Messages.t("无法创建目录 ", "Unable to create directory ") + target.getParentFile());
-                }
-                copyFile(downloaded, target);
-            }
-            plugin.getLogger().info(Messages.t("已载入组件 ", "Loaded component ") + downloaded.getName() + " -> " + target.getName());
+            useComponent(downloaded, target);
+            return;
+        }
+        if (fallback != null) {
+            plugin.getLogger().warning(Messages.t("本地现有的 " + fallback.getName() + " 是旧版 ViaProxy 组件（3.5.0，最高支持 26.4），新版下载失败，暂时沿用旧版；26.4.1 及更新的服务端可能进不去",
+                    "Existing " + fallback.getName() + " is the older ViaProxy component (3.5.0, up to 26.4) and downloading the new one failed; using the old one for now (26.4.1+ servers may not work)"));
+            useComponent(fallback, target);
             return;
         }
         String ver = plugin.getDescription().getVersion();
@@ -644,6 +644,36 @@ public class ProxyLauncher {
             }
         }
         return false;
+    }
+
+    /** 把找到的组件文件放到目标位置（viaproxy/ViaProxy.jar）并打日志。 */
+    private void useComponent(File c, File target) throws Exception {
+        if (!target.equals(c)) {
+            if (!target.getParentFile().exists() && !target.getParentFile().mkdirs()) {
+                throw new IllegalStateException(Messages.t("无法创建目录 ", "Unable to create directory ") + target.getParentFile());
+            }
+            copyFile(c, target);
+            plugin.getLogger().info(Messages.t("已载入组件 ", "Loaded component ") + c.getName() + " -> " + target.getName());
+        } else {
+            plugin.getLogger().info(Messages.t("使用已有组件 ", "Using existing component ") + target.getName());
+        }
+    }
+
+    /** 文件 MD5（十六进制小写）；读失败返回空串。 */
+    private static String md5Of(File f) {
+        InputStream in = null;
+        try {
+            MessageDigest md = MessageDigest.getInstance("MD5");
+            in = new java.io.BufferedInputStream(new java.io.FileInputStream(f));
+            byte[] buf = new byte[65536];
+            int n;
+            while ((n = in.read(buf)) > 0) md.update(buf, 0, n);
+            return toHex(md.digest());
+        } catch (Throwable t) {
+            return "";
+        } finally {
+            try { if (in != null) in.close(); } catch (Exception ignored) {}
+        }
     }
 
     private static String toHex(byte[] bytes) {
