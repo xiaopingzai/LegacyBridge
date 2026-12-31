@@ -51,7 +51,7 @@ GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release
   - Folia：https://aka.doubaocdn.com/s/x9oXs6D04S
 - ViaProxy 组件 `LegacyBridge-3.0.42-ViaProxy.jar`（53.0 MB，唯一需要下载的组件）：https://aka.doubaocdn.com/s/MQec2IAFO0
 - 完整包 `LegacyBridge-3.0.42-Full.zip`（56.6 MB）：https://aka.doubaocdn.com/s/sXmcEh8Vng
-- 源码 `LegacyBridge-3.0.42-source.zip`（59.0 MB）：https://aka.doubaocdn.com/s/iK66LHdEI4
+- 源码 `LegacyBridge-3.0.42-source.zip`（59.0 MB）：https://aka.doubaocdn.com/s/nhb4Zd120Y
 
 **GitHub 加速代理**：如果豆包 CDN 或 GitHub 都慢，在任意 GitHub 下载链接前加上 `https://gh-proxy.com/` 即可（第三方节点，实测 53 MB 的 ViaProxy 约 8 秒下完，MD5 一致）。例如：
 
