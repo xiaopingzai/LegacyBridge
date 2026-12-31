@@ -211,6 +211,12 @@ public class ProxyLauncher {
         plugin.getLogger().info(Messages.t("服务端核心 ", "Server core ") + mcVersion + Messages.t(" 需要协议桥接，启用 ViaProxy 链路（", " needs protocol bridging; enabling ViaProxy on port ") + viaPort + ")");
         final String viaTarget = viaTargetVersion(mcVersion);
         plugin.getLogger().info(Messages.t("ViaProxy 目标版本: ", "ViaProxy target version: ") + viaTarget + (viaTarget.equals(mcVersion) ? "" : Messages.t("（服务端 ", " (server ") + mcVersion + ")"));
+        if (newerThan264(mcVersion)) {
+            plugin.getLogger().warning(Messages.t("内置翻译核心 ViaProxy 3.5.0 最高支持到 26.4（协议 778），当前服务端 " + mcVersion
+                            + " 超过该范围：老客户端可能无法通过翻译核心进入，需要等待翻译核心升级到 26.4.1（协议 779）版本",
+                    "Bundled ViaProxy 3.5.0 supports up to 26.4 (protocol 778); server " + mcVersion
+                            + " is newer, so legacy clients may be unable to join via the translation core until it is upgraded to 26.4.1 (protocol 779)"));
+        }
         // 不通过命令行传 --target-version：Windows 的 ProcessBuilder 会重新转义引号，
         // "26.2" 被当成 YAML 数字(Double)时 ViaProxy 会停在 Failed to load CLI arguments 不退出也不监听，
         // 最终表现为“等待 ViaProxy 端口超时”。改用 viaproxy.yml 配置文件，单引号强制字符串，跨平台稳定。
@@ -311,6 +317,24 @@ public class ProxyLauncher {
         }
     }
 
+    /** 服务端版本是否比内置 ViaProxy 3.5.0 支持的最高版本 26.4 还新（如 26.4.1、26.5）。 */
+    private static boolean newerThan264(String mcVersion) {
+        if (mcVersion == null) return false;
+        try {
+            final String[] p = mcVersion.split("-")[0].split("\\.");
+            if (p.length < 2) return false;
+            final int major = Integer.parseInt(p[0]);
+            if (major > 26) return true;
+            if (major < 26) return false;
+            final int minor = Integer.parseInt(p[1]);
+            if (minor > 4) return true;
+            if (minor < 4) return false;
+            return p.length > 2 && Integer.parseInt(p[2]) > 0;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
     /**
      * ViaProxy 的版本名有的是合并段（如 1.21-1.21.1），直接传 1.21.1 可能识别不到。
      * 这里把常见的精确版本映射到 ViaProxy 3.5.0 的规范名称。
@@ -329,6 +353,10 @@ public class ProxyLauncher {
             case "1.21.9":
             case "1.21.10":
                 return "1.21.9-1.21.10";
+            case "26.1":
+            case "26.1.1":
+            case "26.1.2":
+                return "26.1-26.1.2";
             case "1.20":
             case "1.20.1":
                 return "1.20-1.20.1";

@@ -222,7 +222,29 @@ final class LegacyDetectHandler extends ChannelInboundHandlerAdapter {
                 case "1.21.9":
                 case "1.21.10": return 773;
                 case "1.21.11": return 774;
-                default: return -1;
+                case "26.1":
+                case "26.1.1":
+                case "26.1.2": return 775;
+                case "26.2": return 776;
+                case "26.3": return 777;
+                case "26.4": return 778;
+                case "26.4.1": return 779;
+                default: {
+                    // 26.x 之后的未知小版本（如 26.5）：按主版本号递增兜底，避免退回 -1 导致老客户端不再走 ViaProxy。
+                    if (core.startsWith("26.")) {
+                        try {
+                            final String[] parts = core.split("\\.");
+                            final int minor = Integer.parseInt(parts[1]);
+                            if (minor == 1) return 775;
+                            if (minor == 2) return 776;
+                            if (minor == 3) return 777;
+                            if (minor == 4) return parts.length > 2 && !"0".equals(parts[2]) ? 779 : 778;
+                            if (minor > 4) return 779 + (minor - 4);
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                    return -1;
+                }
             }
         } catch (Throwable t) {
             return -1;
