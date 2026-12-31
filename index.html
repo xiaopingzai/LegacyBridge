@@ -502,7 +502,9 @@ footer { border-top: 1px solid var(--line); padding: 40px 0 56px; }
       <figure class="shot"><img src="assets/shots/1.16.5-low.png" alt="Minecraft 1.16.5 客户端在 LOW 带看到的钻石平台" loading="lazy"><figcaption><b>1.16.5 · LOW 带</b><span>y −38 → 26</span></figcaption></figure>
       <figure class="shot"><img src="assets/shots/1.7.10-high.png" alt="Minecraft 1.7.10 客户端在 HIGH 带按 F3 显示 y=238 的绿宝石平台" loading="lazy"><figcaption><b>1.7.10 · HIGH 带</b><span>F3 y 238</span></figcaption></figure>
     </div>
-    <p class="fine">说明：其它核心（Spigot / Purpur / CraftBukkit / Folia）与 1.17–1.21 客户端本轮未逐项回归；五个核心的 jar 内容完全一致。3.0.45 在 Paper 26.4.1 复测：内置 ViaProxy 组件升到 3.5.1，模拟从 3.0.44 升级（目录里先放旧组件）后插件自动下载新组件、通过 MD5 校验并载入（ViaProxy 最高支持 26.4.1），1.6.4 客户端（ViaFabricPlus 1.6.4 模式）进服、右键放石头、按住左键挖石头、按 Q 丢物品全部正常；Paper 26.4 回归同样通过。3.0.43 实测修好了丢物品 / 挖方块被踢（屏幕上的 An unhandled error… InformativeException），3.0.42 实测升级后旧翻译核心被自动覆盖、进服聊天正常，3.0.41 实测翻译出错提示改为中文，3.0.40 实测 ViaProxy 自动从豆包 CDN 镜像下载并校验 MD5，3.0.39 实测豆包 CDN 不通时自动改走 GitHub 代理 gh-proxy.com。</p>
+    <p class="fine"><b>五个核心实测通过（3.0.45）</b>：Paper 26.4.1（build 94）、Spigot 26.4.1、CraftBukkit 26.4.1、Purpur 26.4.1、Folia 26.3（build 31，自动识别 Folia 并启用区域线程兼容）。五个核心同一个 jar，逐项用 1.6.4 客户端经主端口进服成功，翻译代理与 ViaProxy 均正常就绪，日志无报错。</p>
+    <p class="fine"><b>1.17–1.21 真实客户端实测（Paper 26.4.1 + ViaProxy 3.5.1）</b>：1.19.4 通过（真实客户端进服并稳定停留）；1.17.1、1.18.2、1.20.4、1.21.1 目前会被 ViaProxy 内置的 ViaVersion 5.13.2 翻译问题卡住——1.17.1 提示缺少实体标签 freeze_immune_entity_types、1.18.2 心跳应答对不上被服务端断开、1.20.4 在 CHANGE_DIFFICULTY 包翻译时报错、1.21.1 配置阶段心跳包多出 16 字节。这是上游组件的 26.4.1 适配问题，需要等 ViaProxy / ViaVersion 更新；客户端直连同版本服务端不受影响。1.7.10–1.16.5 走翻译核心的链路不受影响（3.0.35 已实测 10 个版本）。</p>
+    <p class="fine">说明：五个核心的 jar 内容完全一致。3.0.45 在 Paper 26.4.1 复测：内置 ViaProxy 组件升到 3.5.1，模拟从 3.0.44 升级（目录里先放旧组件）后插件自动下载新组件、通过 MD5 校验并载入（ViaProxy 最高支持 26.4.1），1.6.4 客户端（ViaFabricPlus 1.6.4 模式）进服、右键放石头、按住左键挖石头、按 Q 丢物品全部正常；Paper 26.4 回归同样通过。3.0.43 实测修好了丢物品 / 挖方块被踢（屏幕上的 An unhandled error… InformativeException），3.0.42 实测升级后旧翻译核心被自动覆盖、进服聊天正常，3.0.41 实测翻译出错提示改为中文，3.0.40 实测 ViaProxy 自动从豆包 CDN 镜像下载并校验 MD5，3.0.39 实测豆包 CDN 不通时自动改走 GitHub 代理 gh-proxy.com。</p>
   </section>
 
   <section class="sec" id="via">
