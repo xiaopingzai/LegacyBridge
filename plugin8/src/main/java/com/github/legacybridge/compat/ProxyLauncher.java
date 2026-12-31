@@ -20,7 +20,7 @@ public class ProxyLauncher {
     /** 3.0.38 起组件自动下载：翻译核心 / ViaProxy 的固定文件（二进制在各版本间不变）及 MD5。 */
     private static final String CDN_PROXY_ID = "ve2yuU6qoE";
     private static final String CDN_VIAPROXY_ID = "MQec2IAFO0";
-    private static final String MD5_PROXY = "e494ff42c605d7470d65bc35bff92f8d";
+    private static final String MD5_PROXY = "f767644edcb9ce552fcc38617f9bddf8";
     private static final String MD5_VIAPROXY = "c95303947a6eb1b41bfa4f1943ccb1a9";
     private static final String RELEASE_BASE = "https://github.com/xiaopingzai/LegacyBridge/releases/download/v";
     private static final String PROXY_PREFIX = "https://gh-proxy.com/";
