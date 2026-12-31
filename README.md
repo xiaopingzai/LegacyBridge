@@ -81,9 +81,10 @@ GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release
 
 - `index.html`、`assets/`：项目主页（GitHub Pages）。
 - `plugin8/`：插件本体源码（`src/main/java` 与 `plugin.yml`、`config.yml`）。
+- `core-src/`：翻译核心源码（b1.7.3–1.6.4 客户端协议翻译，源自 Beta2Release，含 1.6.4 支持与乱码/踢出提示修复；构建见 `core-src/README.md`）。
 - `patches/`：ViaProxy 内的高度带补丁源码（1.17 / 1.18 协议）。
 - `docs/`：协议覆盖表与更新说明。
-- Release 里的 `source.zip` 是包含两个组件 jar 的完整源码包。
+- Release 里的 `source.zip` 是完整源码包（插件源码 + 翻译核心源码 + 两个组件 jar）。
 
 ## 许可与致谢
 
