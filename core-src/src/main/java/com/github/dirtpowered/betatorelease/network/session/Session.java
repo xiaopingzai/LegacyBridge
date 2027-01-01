@@ -169,6 +169,10 @@ public class Session extends SimpleChannelInboundHandler<Packet<?>> {
             // Alpha 1.2.6 的包 id 表只到 60，窗口/背包类包（100+）一律没有。
             "OpenWindowPacket", "CloseWindowPacket", "SetSlotPacket", "WindowItemsPacket"));
 
+    /** Alpha 1.2.6 背包快照：现代服务端 window 0 的 45 个槽位（0 合成结果、1–4 合成格、5–8 护甲、9–35 背包、36–44 快捷栏）。 */
+    private final com.github.dirtpowered.betaprotocollib.data.BetaItemStack[] alphaWindow =
+            new com.github.dirtpowered.betaprotocollib.data.BetaItemStack[45];
+
     public void sendPacket(Packet<?> packet) {
         final boolean alpha = Boolean.TRUE.equals(
                 this.channel.attr(com.github.dirtpowered.betatorelease.legacy164.codec.LegacyFlags.ALPHA_CLIENT).get());
@@ -188,6 +192,21 @@ public class Session extends SimpleChannelInboundHandler<Packet<?>> {
      */
     private boolean sendToAlpha(Packet<?> packet) {
         final String name = packet.getPacketClass().getSimpleName();
+        // 背包窗口（window 0）：Alpha 1.2.6 的包表里没有 SetSlot / WindowItems（id 100+ 都没有），
+        // 它接收背包的方式是 0x05 “背包数组”包（实体 id -1 主背包 37 格、-2/-3 各 4 格），所以把
+        // window 0 的槽位快照换算成 Alpha 的三段数组整包推送。其它窗口（箱子 / 工作台）Alpha 不支持，丢弃。
+        if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3WindowItemsPacketData wi) {
+            if (wi.getWindowId() == 0) {
+                alphaApplyWindowItems(wi.getItemStacks());
+            }
+            return true;
+        }
+        if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3SetSlotPacketData ss) {
+            if (ss.getWindowId() == 0) {
+                alphaApplySetSlot(ss.getItemSlot(), ss.getItemStack());
+            }
+            return true;
+        }
         if (ALPHA_DROP.contains(name)) {
             return true;
         }
@@ -280,6 +299,74 @@ public class Session extends SimpleChannelInboundHandler<Packet<?>> {
             return true;
         }
         return false;
+    }
+
+    private void alphaApplyWindowItems(com.github.dirtpowered.betaprotocollib.data.BetaItemStack[] items) {
+        java.util.Arrays.fill(this.alphaWindow, null);
+        if (items != null) {
+            System.arraycopy(items, 0, this.alphaWindow, 0, Math.min(items.length, this.alphaWindow.length));
+        }
+        alphaPushInventory();
+    }
+
+    private void alphaApplySetSlot(int slot, com.github.dirtpowered.betaprotocollib.data.BetaItemStack stack) {
+        if (slot < 0 || slot >= this.alphaWindow.length) {
+            return;
+        }
+        this.alphaWindow[slot] = stack;
+        alphaPushInventory();
+    }
+
+    /** 把 window 0 快照按 Alpha 的三段式背包（-1 主背包 37 格、-2/-3 各 4 格护甲）用 0x05 整包发给客户端。 */
+    private void alphaPushInventory() {
+        final com.github.dirtpowered.betaprotocollib.data.BetaItemStack[] main =
+                new com.github.dirtpowered.betaprotocollib.data.BetaItemStack[37];
+        // 快捷栏 36–44 → 0–8；主背包 9–35 → 9–35；37 号格 Alpha 不用，保持空。
+        for (int i = 0; i < 9; i++) {
+            main[i] = this.alphaWindow[36 + i];
+        }
+        System.arraycopy(this.alphaWindow, 9, main, 9, 27);
+        final com.github.dirtpowered.betaprotocollib.data.BetaItemStack[] armor =
+                new com.github.dirtpowered.betaprotocollib.data.BetaItemStack[4];
+        System.arraycopy(this.alphaWindow, 5, armor, 0, 4);
+        alphaSendInventoryArray(-1, main);
+        alphaSendInventoryArray(-2, armor);
+        alphaSendInventoryArray(-3, armor);
+    }
+
+    /** 0x05：int 实体id、short 格数，每格 short 物品id（-1 为空）+ byte 数量 + short 耐久。 */
+    private void alphaSendInventoryArray(int entityId, com.github.dirtpowered.betaprotocollib.data.BetaItemStack[] slots) {
+        io.netty.buffer.ByteBuf out = alphaBuffer(0x05);
+        out.writeInt(entityId);
+        out.writeShort(slots.length);
+        for (com.github.dirtpowered.betaprotocollib.data.BetaItemStack stack : slots) {
+            if (stack == null || stack.getBlockId() <= 0 || stack.getAmount() <= 0) {
+                out.writeShort(-1);
+                continue;
+            }
+            out.writeShort(stack.getBlockId() & 0xFFFF);
+            out.writeByte(Math.min(127, stack.getAmount()));
+            out.writeShort(stack.getData() & 0xFFFF);
+        }
+        alphaFlush(out);
+    }
+
+    /**
+     * Alpha 1.2.6 客户端切换手持物品时只发“手持物品 id”（没有槽位号）：在快捷栏 36–44 槽里找到同 id 的物品槽，
+     * 再按现代协议通知服务端“切换快捷栏槽位”。
+     */
+    public void alphaHeldItemChanged(int itemId) {
+        if (itemId <= 0) {
+            return;
+        }
+        for (int i = 0; i < 9; i++) {
+            com.github.dirtpowered.betaprotocollib.data.BetaItemStack stack = this.alphaWindow[36 + i];
+            if (stack != null && stack.getBlockId() == itemId) {
+                getModernClient().sendModernPacket(
+                        new com.github.steveice10.mc.protocol.packet.ingame.client.player.ClientPlayerChangeHeldItemPacket(i));
+                return;
+            }
+        }
     }
 
     /** 当前会话是否来自 Alpha 1.2.6 客户端。 */

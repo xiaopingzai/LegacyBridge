@@ -5,6 +5,19 @@
 - 在线主页：https://xiaopingzai.github.io/LegacyBridge/
 - 下载：https://github.com/xiaopingzai/LegacyBridge/releases/latest
 
+## 3.0.50：Alpha 1.2.6 能收物品、丢物品、聊天了
+
+3.0.50 相对 3.0.49 的改动：
+
+- **Alpha 1.2.6 能看见服务端给的物品了**：Alpha 的包表里没有新版本那套“背包窗口”包，它收背包靠一条“背包数组”包（主背包 37 格 + 两组 4 格装备整包发）。现在 `/give` 给的物品、捡起的掉落物都会立刻出现在快捷栏 / 背包里，并拿在手上。
+- **切换快捷栏同步给服务端**：Alpha 切换手持物品只报“手里拿的是什么物品”，翻译核心按背包快照找到对应快捷栏格再告诉服务端，放置方块、吃东西都按手上的东西来。
+- **按 Q 丢物品会真的丢出去**：以前只是客户端自己删掉、服务端还在；现在物品会掉在地上（实测 3 颗钻石按 Q → 地上出现 1 颗）。
+- **聊天能发出去**：Alpha 的聊天编码（writeUTF）和 b1.7.3 的 UTF-16 不同，现在按 Alpha 的格式解码，聊天框里打的字服务端能收到、别的玩家也能看到。
+- **修好进服几秒后随机断线**：Alpha 的 `0x10` 是“手持物品通知”（6 字节），不是 b1.7.3 的“切换格子”（2 字节），以前每次漏读 4 字节，整条数据流慢慢错位就断开（日志里一堆 `Packet 0x40[64] is not registered`、`string length longer than maximum allowed`）。现在按 Alpha 的格式读，不再错位。
+- 实测：Paper 26.4.1，用 3.0.49 的 plugins 目录换 3.0.50 插件 jar 重启，Alpha 1.2.6 官方客户端经原端口进服：`/give diamond 5` + `iron_pickaxe 1` 后快捷栏显示钻石与铁镐，按 Q 地上出现 1 颗钻石掉落物，聊天框输入 `smoke ok` 服务端日志收到 `<Player524> smoke ok`，全程无乱码报错、不掉线；1.6.4 客户端同时回归通过。
+- 已知限制（Alpha 客户端自身的老限制）：没有箱子 / 工作台界面；没有中文字形（中文聊天显示为方框）；不能切换维度；没有“丢一整组”的快捷键。
+- 翻译核心变了（8,132,773 字节）；ViaProxy 组件仍是 3.5.1（MD5 不变，3.0.45 – 3.0.49 的组件可直接沿用）；兼容补丁不变；从 3.0.49 升级直接替换插件 jar 重启即可。
+
 ## 3.0.49：Alpha 1.2.6 客户端能正常玩了
 
 3.0.49 相对 3.0.48 的改动：
@@ -88,16 +101,16 @@
 
 ```
 plugins/
-├─ LegacyBridge-3.0.49-Paper.jar        ← 按核心选同名的一个（Paper/Spigot/CraftBukkit/Purpur/Folia，内容相同，约 7.2 MB）
+├─ LegacyBridge-3.0.50-Paper.jar        ← 按核心选同名的一个（Paper/Spigot/CraftBukkit/Purpur/Folia，内容相同，约 7.2 MB）
 └─ LegacyBridge/                        ← 首次启动自动生成
-   ├─ LegacyBridge-3.0.49-ViaProxy.jar   ← 自动下载（ViaProxy 组件，53.2 MB）
+   ├─ LegacyBridge-3.0.50-ViaProxy.jar   ← 自动下载（ViaProxy 组件，53.2 MB）
    ├─ proxy/                            ← 内置翻译核心自动释放到这里
    └─ viaproxy/                         ← ViaProxy 自动复制到位
 ```
 
 - 只需要把插件 jar 放进 `plugins/`。缺 ViaProxy 时插件会自己下载：自定义地址（若有）→ 豆包 CDN 镜像 → GitHub 加速代理 `gh-proxy.com` → GitHub 原站；豆包 CDN 打不开或卡住（连接 8 秒、30 秒无新数据）会自动切到 `gh-proxy.com`（新发布文件代理偶尔先回 404，会隔 2 秒重试一次），校验 MD5 后存到 `plugins/LegacyBridge/` 并拉起。
-- 离线环境想手动放：下 `LegacyBridge-3.0.49-ViaProxy.jar` 放进 `plugins/LegacyBridge/` 即可。目录里已有的 3.0.45 – 3.0.48 组件内容与 3.0.49 完全一致（MD5 相同），插件直接沿用；3.0.44 及更早的旧 ViaProxy 组件（文件名以 `-ViaProxy.jar` 结尾）会被自动认出并换成新版，下载不到时才会暂时沿用旧版。
-- 从 3.0.35 – 3.0.48 升级：直接替换插件 jar 重启，旧的 ViaProxy 组件不用删，插件会沿用 3.0.45 – 3.0.48 的组件或自动换成新版。
+- 离线环境想手动放：下 `LegacyBridge-3.0.50-ViaProxy.jar` 放进 `plugins/LegacyBridge/` 即可。目录里已有的 3.0.45 – 3.0.49 组件内容与 3.0.50 完全一致（MD5 相同），插件直接沿用；3.0.44 及更早的旧 ViaProxy 组件（文件名以 `-ViaProxy.jar` 结尾）会被自动认出并换成新版，下载不到时才会暂时沿用旧版。
+- 从 3.0.35 – 3.0.49 升级：直接替换插件 jar 重启，旧的 ViaProxy 组件不用删，插件会沿用 3.0.45 – 3.0.49 的组件或自动换成新版。
 - `config.yml` 的 `auto-download-components: true` 可关闭自动下载，`component-download-urls: []` 可指定自己的镜像地址。
 - 本机需要有 Java 17 以上（翻译核心是单独的 Java 17 进程；服务端本身用 Java 8 也行，在 `config.yml` 的 `java-path` 指到 Java 17 即可）。
 - 不需要另装 ViaVersion / ViaBackwards 插件；面板仍然只放行服务端主端口，组件只监听 `127.0.0.1`。
@@ -107,19 +120,19 @@ plugins/
 GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release 完全一致（MD5 相同）：
 
 - 插件本体（五个核心内容相同，按自己用的核心选一个）：
-  - Paper：https://aka.doubaocdn.com/s/IK202BOGh4
-  - Spigot：https://aka.doubaocdn.com/s/TbmDnOcngn
-  - CraftBukkit：https://aka.doubaocdn.com/s/R9TwdV44gg
-  - Purpur：https://aka.doubaocdn.com/s/532A21qECM
-  - Folia：https://aka.doubaocdn.com/s/XZbJalUeAa
-- 翻译核心 `LegacyBridge-3.0.49-Proxy.jar`（8 MB，插件已内置，一般不用单独下）：https://aka.doubaocdn.com/s/qLNt6zRlbs
-- ViaProxy 组件 `LegacyBridge-3.0.49-ViaProxy.jar`（53.2 MB，唯一需要下载的组件）：https://aka.doubaocdn.com/s/v8Rch5SXal
-- 完整包 `LegacyBridge-3.0.49-Full.zip`（57.0 MB）：https://aka.doubaocdn.com/s/GWCt2lTtkx
-- 源码 `LegacyBridge-3.0.49-source.zip`（60.1 MB）：https://aka.doubaocdn.com/s/DbkkUIlxeD
+  - Paper：https://aka.doubaocdn.com/s/WYYVy1bUc0
+  - Spigot：https://aka.doubaocdn.com/s/gMFm6eKrux
+  - CraftBukkit：https://aka.doubaocdn.com/s/Xfz8ie5oUq
+  - Purpur：https://aka.doubaocdn.com/s/V1DRFFlGu2
+  - Folia：https://aka.doubaocdn.com/s/jjOd21jlKV
+- 翻译核心 `LegacyBridge-3.0.50-Proxy.jar`（8 MB，插件已内置，一般不用单独下）：https://aka.doubaocdn.com/s/0PzVm2JVmk
+- ViaProxy 组件 `LegacyBridge-3.0.50-ViaProxy.jar`（53.2 MB，唯一需要下载的组件）：https://aka.doubaocdn.com/s/BVu0taxXhA
+- 完整包 `LegacyBridge-3.0.50-Full.zip`（57.0 MB）：https://aka.doubaocdn.com/s/uKMlCsMUC4
+- 源码 `LegacyBridge-3.0.50-source.zip`（60.1 MB）：https://aka.doubaocdn.com/s/SRC50PLACEHOLDER
 
 **GitHub 加速代理**：如果豆包 CDN 或 GitHub 都慢，在任意 GitHub 下载链接前加上 `https://gh-proxy.com/` 即可（第三方节点，实测 53 MB 的 ViaProxy 约 8 秒下完，MD5 一致）。例如：
 
-`https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.49/LegacyBridge-3.0.49-Paper.jar`
+`https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.50/LegacyBridge-3.0.50-Paper.jar`
 
 该节点可能随时失效；失效时到 https://www.moretools.app/zh-CN/github-proxy 换一个可用节点，同样把原 GitHub 链接粘进去。
 
@@ -150,6 +163,8 @@ GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release
 3.0.47 在 Paper 26.4.1 实测：从 3.0.46 的 plugins 目录直接替换插件 jar 重启，内置翻译核心自动更新；1.6.4 官方客户端进服后空地图右键生成已填写地图不再闪退，手持大地图正常显示（详见 `docs/3.0.47回归记录.md`）。
 
 3.0.49 在 Paper 26.4.1 实测：用 3.0.48 的 plugins 目录直接替换插件 jar 重启，内置翻译核心自动更新；Alpha 1.2.6 官方客户端经 26297 主端口进服，聊天、白天场景、村民 / 猪 / 牛 / 羊 / 苦力怕 / 僵尸 / 船 / TNT / 掉落物正常显示，生命值 20→2 心形同步，被炸死后出现 Game over 画面；点 Respawn 后服务端 `data get entity Player524 Health` 为 `20.0f`、`DeathTime` 为 `0s`，客户端立刻满血回到世界；1.6.4、b1.7.3 官方客户端同时在线正常（详见 `docs/3.0.49回归记录.md`）。
+
+3.0.50 在 Paper 26.4.1 实测：用 3.0.49 的 plugins 目录直接替换插件 jar 重启（`Enabling LegacyBridge v3.0.50`、`已更新内置组件 LegacyBridge-Proxy.jar`）；Alpha 1.2.6 官方客户端经 26297 主端口进服，`/give diamond 5`、`iron_pickaxe 1` 后快捷栏显示钻石与铁镐，按 Q 地上出现 1 颗钻石掉落物（2 秒后被捡回），聊天框输入 `smoke ok` 服务端日志 `<Player524> smoke ok`，`proxy.log` 全程无 `not registered` / 字符串长度报错、不掉线；1.6.4 客户端回归通过（详见 `docs/3.0.50回归记录.md`）。
 
 ## 目录
 

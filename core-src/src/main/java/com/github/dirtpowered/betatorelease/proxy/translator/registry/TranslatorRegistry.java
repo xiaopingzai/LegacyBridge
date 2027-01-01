@@ -45,6 +45,7 @@ public class TranslatorRegistry {
         betaToModernRegistry.registerTranslator(V1_7_3TransactionPacketData.class, new TransactionPacketHandler());
         betaToModernRegistry.registerTranslator(V1_7_3UseEntityPacketData.class, new UseEntityPacketHandler());
         betaToModernRegistry.registerTranslator(V1_7_3UpdateSignPacketData.class, new UpdateSignPacketHandler());
+        betaToModernRegistry.registerTranslator(V1_7_3PickupSpawnPacketData.class, new DropItemPacketHandler());
 
         modernToBetaRegistry.registerTranslator(ServerChatPacket.class, new ServerChatTranslator());
         modernToBetaRegistry.registerTranslator(ServerUpdateTimePacket.class, new UpdateTimeTranslator());

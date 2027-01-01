@@ -5,6 +5,7 @@ import com.github.dirtpowered.betaprotocollib.model.AbstractPacket;
 import com.github.dirtpowered.betaprotocollib.model.Packet;
 import com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3RespawnPacketData;
 import com.github.dirtpowered.betatorelease.Main;
+import com.github.dirtpowered.betatorelease.network.session.Session;
 import com.github.dirtpowered.betatorelease.legacy164.codec.LegacyFlags;
 import com.github.dirtpowered.betatorelease.utils.Utils;
 import io.netty.buffer.ByteBuf;
@@ -23,10 +24,56 @@ public class PacketDecoder extends ReplayingDecoder<Packet<?>> {
 
         final boolean alpha = Boolean.TRUE.equals(context.channel().attr(LegacyFlags.ALPHA_CLIENT).get());
 
+        if (alpha && packetId == 0x03) {
+            // Alpha 1.2.6 的聊天是 Java writeUTF（2 字节字节长度 + modified UTF-8），
+            // b1.7.3 的 0x03 是 UTF-16BE（每字符 2 字节）；按 b1.7.3 读会错位。
+            int strLen = buffer.readUnsignedShort();
+            byte[] raw = new byte[strLen + 2];
+            raw[0] = (byte) (strLen >>> 8);
+            raw[1] = (byte) strLen;
+            buffer.readBytes(raw, 2, strLen);
+            String message = new java.io.DataInputStream(new java.io.ByteArrayInputStream(raw)).readUTF();
+            list.add(new com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3ChatPacketData(message));
+            return;
+        }
+
+        if (alpha && packetId == 0x10) {
+            // Alpha 1.2.6 的 0x10 不是 b1.7.3 的“切换快捷栏槽位（short 2 字节）”，而是“手持物品通知”：
+            // int 实体 id（0 = 自己）+ short 手持物品 id（0 = 空手），共 6 字节。按 b1.7.3 读会漏掉 4 字节，整条流错位。
+            int entityId = buffer.readInt();
+            int itemId = buffer.readShort();
+            Main.LOGGER.debug("[Alpha] 手持物品通知 entity={} item={}", entityId, itemId);
+            if (entityId == 0) {
+                Session session = context.channel().pipeline().get(Session.class);
+                if (session != null) {
+                    session.alphaHeldItemChanged(itemId);
+                }
+            }
+            return;
+        }
+
         if (alpha && packetId == 0x09) {
             // Alpha 1.2.6 的“重生”是空包（0 字节负载）。若按 b1.7.3 去读 1 字节 dimension，
             // 会把下一个包的字节吃掉导致整条字节流错位（点 Respawn 后无法复活）。
             list.add(new V1_7_3RespawnPacketData((byte) 0));
+            return;
+        }
+
+        if (alpha && packetId == 0x05) {
+            // Alpha 1.2.6 的 0x05 是“背包数组”：int 实体id（-1 主背包 / -2、-3 护甲）、short 格数，
+            // 每格 short 物品id（<0 为空）+ byte 数量 + short 耐久。客户端每秒对比一次背包，变了就发这三条。
+            // b1.7.3 的 0x05 是 (实体, 槽位, 物品, 耐久) 的定长包，按它读会把后面的字节全读乱，必须按 Alpha 布局消费。
+            int entityId = buffer.readInt();
+            int count = buffer.readShort();
+            for (int i = 0; i < count; i++) {
+                short id = buffer.readShort();
+                if (id < 0) {
+                    continue;
+                }
+                buffer.readByte();
+                buffer.readShort();
+            }
+            Main.LOGGER.debug("[Alpha] 客户端背包快照 id={} 格数={}", entityId, count);
             return;
         }
 
@@ -41,7 +88,11 @@ public class PacketDecoder extends ReplayingDecoder<Packet<?>> {
             int y = buffer.readInt();
             int z = buffer.readInt();
             buffer.skipBytes(3);
-            Main.LOGGER.info("[Alpha] 客户端丢物品（实体 {} 物品 {} x{} @ {}/{}/{})，服务端不同步", entityId, itemId, count, x, y, z);
+            // 转成现代“丢物品”动作（由 DropItemPacketHandler 发出）：数量 1 → 丢一个，>1 → 丢一整组。
+            Main.LOGGER.info("[Alpha] 客户端丢物品 item={} x{} → 转发为现代丢物品动作", itemId, count);
+            list.add(new com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3PickupSpawnPacketData(
+                    entityId, x, y, z, 0, 0, 0,
+                    new com.github.dirtpowered.betaprotocollib.data.BetaItemStack(itemId, Math.max(1, count), 0)));
             return;
         }
 
