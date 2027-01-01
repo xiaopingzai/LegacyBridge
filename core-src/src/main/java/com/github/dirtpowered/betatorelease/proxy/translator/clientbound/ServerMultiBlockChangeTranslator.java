@@ -57,7 +57,7 @@ public class ServerMultiBlockChangeTranslator implements ModernToBetaHandler<Ser
                 continue; // 窗口外的方块变更不能发给 1.7.3 客户端，否则越界崩溃
             }
 
-            BlockMappings.RemappedBlock remap = BlockMappings.getRemappedBlock(blockState.getId(), blockState.getData());
+            BlockMappings.RemappedBlock remap = betaSession.alphaBlock(BlockMappings.getRemappedBlock(blockState.getId(), blockState.getData()));
             storage.setBlockAt(pos.getX(), displayY, pos.getZ(), remap.blockId(), remap.blockData());
 
             if (Utils.isDoor(remap.blockId())) {

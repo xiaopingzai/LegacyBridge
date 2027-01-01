@@ -70,7 +70,7 @@ public class ServerChunkDataTranslator implements ModernToBetaHandler<ServerChun
                     for (int y = 0; y < 16; y++) {
                         for (int z = 0; z < 16; z++) {
                             BlockState blockState = chunk.getBlocks().get(x, y, z);
-                            BlockMappings.RemappedBlock remap = BlockMappings.getRemappedBlock(blockState.getId(), blockState.getData());
+                            BlockMappings.RemappedBlock remap = betaSession.alphaBlock(BlockMappings.getRemappedBlock(blockState.getId(), blockState.getData()));
 
                             int xBlock = x + xPosition * 16;
                             int yBlock = y + columnCurrentHeight;

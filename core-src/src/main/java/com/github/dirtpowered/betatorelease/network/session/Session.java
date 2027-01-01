@@ -154,44 +154,231 @@ public class Session extends SimpleChannelInboundHandler<Packet<?>> {
         }
     }
 
-    /** Alpha 1.2.6 客户端不认识的 beta 包：直接丢弃，避免 Bad packet id 断连。 */
+    /**
+     * Alpha 1.2.6 与 b1.7.3 包 id 相同但 Alpha 客户端不认识的包，直接丢弃，避免 Bad packet id 断连。
+     */
     private static final Set<String> ALPHA_DROP = new HashSet<>(Arrays.asList(
             "UpdateProgressPacket", "EntityMetadataPacket", "UpdateSignPacket", "PlayNoteblockPacket",
             "SoundEffectPacket", "StatisticsPacket", "ExplosionPacket", "ThunderboltPacket",
             "MapDataPacket", "TransactionPacket", "WindowClickPacket", "UpdateProgress",
-            "BedAndWeatherPacket",
-            // Alpha 握手应答我们已经在接入层自己回了（writeUTF），beta 编码器再发一条会多出字节。
+            "BedAndWeatherPacket", "SleepPacket", "PaintingPacket",
+            // Alpha 的 0x05 是“持有物/装备数组”（只认实体 id -1/-2/-3），与 Beta 的 (实体,槽位,物品,耐久) 布局不同。
+            "EntityEquipmentPacket",
+            // Alpha 握手应答我们已经在接入层自己回了，beta 编码器再发一条会多出字节。
             "HandshakePacket",
             // Alpha 1.2.6 的包 id 表只到 60，窗口/背包类包（100+）一律没有。
             "OpenWindowPacket", "CloseWindowPacket", "SetSlotPacket", "WindowItemsPacket"));
 
     public void sendPacket(Packet<?> packet) {
-        if (Boolean.TRUE.equals(this.channel.attr(com.github.dirtpowered.betatorelease.legacy164.codec.LegacyFlags.ALPHA_CLIENT).get())) {
-            String name = packet.getPacketClass().getSimpleName();
-            if (ALPHA_DROP.contains(name)) {
-                return;
-            }
-            // Alpha 1.2.6 的登录应答是 int + UTF + UTF + long + byte，beta 的编码器写不出这个结构，
-            // 直接按 Alpha 线格式手写一条，否则客户端从登录包开始整条流错位。
-            if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3LoginPacketData login) {
-                io.netty.buffer.ByteBuf out = this.channel.alloc().buffer();
-                out.writeByte(0x01);
-                out.writeInt(login.getEntityId());
-                writeUtf(out, "");
-                writeUtf(out, "");
-                out.writeLong(login.getSeed());
-                out.writeByte(0);
-                this.channel.writeAndFlush(out);
-                return;
-            }
-        }
+        final boolean alpha = Boolean.TRUE.equals(
+                this.channel.attr(com.github.dirtpowered.betatorelease.legacy164.codec.LegacyFlags.ALPHA_CLIENT).get());
         BetaHeightShift.toClient(packet, this.windowBaseRaw);
+        if (alpha && sendToAlpha(packet)) {
+            return;
+        }
         this.channel.writeAndFlush(packet);
     }
 
-    /** Alpha 的 writeUTF：短长度 + UTF-8。 */
+    /**
+     * Alpha 1.2.6 下行。返回 true 表示已按 Alpha 线格式发出（或已按规则丢弃），false 表示该包与 b1.7.3 布局一致，
+     * 交给 Beta 协议编码器。Alpha 1.2.6 与 b1.7.3 的差异（由 client.jar 反编译核对）：
+     * 字符串统一是 Java writeUTF（modified UTF-8，2 字节字节长度）而非 UTF-16BE；
+     * 掉落物(0x15)无 damage 字段；生物(0x18)无 DataWatcher 尾巴；载具/抛射物(0x17)只有 实体id+类型+xyz；
+     * 生命值(0x08)是 byte；重生(0x09)无负载；0x05/0x11/0x19 语义与 Beta 不同（丢弃）。
+     */
+    private boolean sendToAlpha(Packet<?> packet) {
+        final String name = packet.getPacketClass().getSimpleName();
+        if (ALPHA_DROP.contains(name)) {
+            return true;
+        }
+        // 登录应答：int + UTF + UTF + long + byte，beta 编码器写不出这个结构，按 Alpha 手写。
+        if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3LoginPacketData login) {
+            io.netty.buffer.ByteBuf out = alphaBuffer(0x01);
+            out.writeInt(login.getEntityId());
+            writeUtf(out, "");
+            writeUtf(out, "");
+            out.writeLong(login.getSeed());
+            out.writeByte(0);
+            alphaFlush(out);
+            return true;
+        }
+        if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3ChatPacketData chat) {
+            alphaStringPacket(0x03, chat.getMessage());
+            return true;
+        }
+        if (packet instanceof V1_7_3KickDisconnectPacketData kick) {
+            alphaStringPacket(0xFF, kick.getDisconnectReason());
+            return true;
+        }
+        if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3NamedEntitySpawnPacketData p) {
+            io.netty.buffer.ByteBuf out = alphaBuffer(0x14);
+            out.writeInt(p.getEntityId());
+            writeUtf(out, p.getName() == null ? "" : p.getName());
+            out.writeInt(p.getX());
+            out.writeInt(p.getY());
+            out.writeInt(p.getZ());
+            out.writeByte(p.getRotation());
+            out.writeByte(p.getPitch());
+            out.writeShort(p.getCurrentItem() & 0xFFFF);
+            alphaFlush(out);
+            return true;
+        }
+        if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3PickupSpawnPacketData p) {
+            com.github.dirtpowered.betaprotocollib.data.BetaItemStack stack = p.getItemStack();
+            io.netty.buffer.ByteBuf out = alphaBuffer(0x15);
+            out.writeInt(p.getEntityId());
+            out.writeShort(stack == null ? 0 : stack.getBlockId());
+            out.writeByte(stack == null ? 0 : stack.getAmount());
+            out.writeInt(p.getX());
+            out.writeInt(p.getY());
+            out.writeInt(p.getZ());
+            out.writeByte(0); // 初始速度，随后的 0x1C 实体速度包会给出真实值
+            out.writeByte(0);
+            out.writeByte(0);
+            alphaFlush(out);
+            return true;
+        }
+        if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3MobSpawnPacketData p) {
+            final int mapped = alphaMobType(p.getType() & 0xFF);
+            if (mapped < 0) {
+                return true; // Alpha 没有对应的生物类型，丢弃（否则客户端 fq.a 返回 null 空指针）
+            }
+            io.netty.buffer.ByteBuf out = alphaBuffer(0x18);
+            out.writeInt(p.getEntityId());
+            out.writeByte(mapped);
+            out.writeInt(p.getX());
+            out.writeInt(p.getY());
+            out.writeInt(p.getZ());
+            out.writeByte(p.getYaw());
+            out.writeByte(p.getPitch());
+            alphaFlush(out);
+            return true;
+        }
+        if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3VehicleSpawnPacketData p) {
+            final int mapped = alphaVehicleType(p.getType());
+            if (mapped < 0) {
+                return true;
+            }
+            io.netty.buffer.ByteBuf out = alphaBuffer(0x17);
+            out.writeInt(p.getEntityId());
+            out.writeByte(mapped);
+            out.writeInt(p.getX());
+            out.writeInt(p.getY());
+            out.writeInt(p.getZ());
+            alphaFlush(out);
+            return true;
+        }
+        if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3UpdateHealthPacketData p) {
+            io.netty.buffer.ByteBuf out = alphaBuffer(0x08);
+            out.writeByte(Math.max(0, Math.min(255, p.getHealth())));
+            alphaFlush(out);
+            return true;
+        }
+        if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3RespawnPacketData) {
+            // Alpha 0x09 无负载，客户端收到后只是保存一次 level.dat（不会清世界）。
+            alphaFlush(alphaBuffer(0x09));
+            return true;
+        }
+        return false;
+    }
+
+    /** 当前会话是否来自 Alpha 1.2.6 客户端。 */
+    public boolean isAlphaClient() {
+        return Boolean.TRUE.equals(
+                this.channel.attr(com.github.dirtpowered.betatorelease.legacy164.codec.LegacyFlags.ALPHA_CLIENT).get());
+    }
+
+    /**
+     * Alpha 1.2.6 只注册了方块 id 1–20、35、37–91（用客户端 nq.m 注册表逐项核对）。
+     * b1.7.3 才加入的方块（青金石块 22、音符盒 25、高草丛 31、活塞 33/34/36、蛋糕 92、中继器 93/94、
+     * 上锁箱子 95、活板门 96）发给 Alpha 会让客户端在 nq.m[id] 上空指针崩溃，这里替换成 Alpha 认识的方块。
+     */
+    public com.github.dirtpowered.betatorelease.data.remap.BlockMappings.RemappedBlock alphaBlock(
+            com.github.dirtpowered.betatorelease.data.remap.BlockMappings.RemappedBlock r) {
+        if (r == null || !isAlphaClient()) {
+            return r;
+        }
+        final int id = r.blockId();
+        switch (id) {
+            case 22:
+                return new com.github.dirtpowered.betatorelease.data.remap.BlockMappings.RemappedBlock(35, 11); // 青金石块 -> 蓝色羊毛
+            case 25:
+                return new com.github.dirtpowered.betatorelease.data.remap.BlockMappings.RemappedBlock(84, 0); // 音符盒 -> 唱片机
+            case 92:
+                return new com.github.dirtpowered.betatorelease.data.remap.BlockMappings.RemappedBlock(0, 0); // 蛋糕 -> 空气
+            case 93:
+                return new com.github.dirtpowered.betatorelease.data.remap.BlockMappings.RemappedBlock(75, 0); // 中继器(关) -> 红石火把(灭)
+            case 94:
+                return new com.github.dirtpowered.betatorelease.data.remap.BlockMappings.RemappedBlock(76, 0); // 中继器(开) -> 红石火把(亮)
+            case 95:
+                return new com.github.dirtpowered.betatorelease.data.remap.BlockMappings.RemappedBlock(54, 0); // 上锁箱子 -> 箱子
+            case 96:
+                return new com.github.dirtpowered.betatorelease.data.remap.BlockMappings.RemappedBlock(64, 0); // 活板门 -> 木门
+            default:
+                break;
+        }
+        if ((id >= 21 && id <= 34) || id == 36) {
+            return new com.github.dirtpowered.betatorelease.data.remap.BlockMappings.RemappedBlock(0, 0); // 高草丛/活塞等 Alpha 没有 -> 空气
+        }
+        return r;
+    }
+
+    private io.netty.buffer.ByteBuf alphaBuffer(int packetId) {
+        return this.channel.alloc().buffer().writeByte(packetId);
+    }
+
+    private void alphaFlush(io.netty.buffer.ByteBuf out) {
+        this.channel.writeAndFlush(out);
+    }
+
+    private void alphaStringPacket(int packetId, String value) {
+        io.netty.buffer.ByteBuf out = alphaBuffer(packetId);
+        writeUtf(out, value == null ? "" : value);
+        alphaFlush(out);
+    }
+
+    /** b1.7.3 生物类型 → Alpha 1.2.6 类型码（fq 注册表）；Alpha 没有的返回 -1。 */
+    private static int alphaMobType(int betaType) {
+        switch (betaType) {
+            case 50: case 51: case 52: case 53: case 54: case 55: case 56: case 57:
+            case 90: case 91: case 92: case 93:
+                return betaType;
+            default:
+                return -1; // 94 鱿鱼 / 95 狼等 Alpha 没有
+        }
+    }
+
+    /** b1.7.3 对象/载具类型 → Alpha 1.2.6 0x17 类型码；Alpha 没有的返回 -1。 */
+    private static int alphaVehicleType(int betaType) {
+        switch (betaType) {
+            case 1:   // 船
+            case 10: case 11: case 12: // 矿车（普通/箱子/动力）
+            case 50:  // 点燃的 TNT
+            case 60:  // 箭
+            case 61:  // 雪球
+                return betaType;
+            default:
+                return -1; // 62 鸡蛋/药水、63 火球、70/71 下落方块、90 鱼钩 Alpha 都没有
+        }
+    }
+
+    /** Alpha 的 writeUTF：2 字节字节长度 + Java modified UTF-8（与 DataInputStream.readUTF 对应）。 */
     private static void writeUtf(io.netty.buffer.ByteBuf out, String value) {
-        byte[] raw = value.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream(value.length() + 16);
+        for (int i = 0; i < value.length(); i++) {
+            char c = value.charAt(i);
+            if (c >= 0x0001 && c <= 0x007F) {
+                bytes.write(c);
+            } else if (c > 0x07FF) {
+                bytes.write(0xE0 | ((c >> 12) & 0x0F));
+                bytes.write(0x80 | ((c >> 6) & 0x3F));
+                bytes.write(0x80 | (c & 0x3F));
+            } else {
+                bytes.write(0xC0 | ((c >> 6) & 0x1F));
+                bytes.write(0x80 | (c & 0x3F));
+            }
+        }
+        byte[] raw = bytes.toByteArray();
         out.writeShort(raw.length);
         out.writeBytes(raw);
     }

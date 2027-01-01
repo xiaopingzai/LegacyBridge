@@ -45,7 +45,7 @@ public class ServerBlockChangeTranslator implements ModernToBetaHandler<ServerBl
             return;
         }
 
-        BlockMappings.RemappedBlock remap = BlockMappings.getRemappedBlock(blockId, blockData);
+        BlockMappings.RemappedBlock remap = betaSession.alphaBlock(BlockMappings.getRemappedBlock(blockId, blockData));
         storage.setBlockAt(x, displayY, z, remap.blockId(), remap.blockData());
 
         int remapped = remap.blockData();

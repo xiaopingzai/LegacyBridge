@@ -1,6 +1,6 @@
 name: LegacyBridge
 main: com.github.legacybridge.compat.LegacyCompatPlugin
-version: 3.0.48
+version: 3.0.49
 api-version: '1.13'
 folia-supported: true
 author: xiaopingzai
