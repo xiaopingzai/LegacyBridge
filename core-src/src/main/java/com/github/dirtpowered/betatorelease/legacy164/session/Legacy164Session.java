@@ -191,6 +191,7 @@ import com.github.steveice10.packetlib.packet.Packet;
 import io.netty.channel.Channel;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
+import com.github.dirtpowered.betatorelease.legacy164.MapColorRemap;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -3714,7 +3715,7 @@ public class Legacy164Session extends SimpleChannelInboundHandler<Object> {
             payload[1] = (byte) (data.getX() + col);
             payload[2] = (byte) data.getY();
             for (int row = 0; row < rows; row++) {
-                payload[3 + row] = colors[row * columns + col];
+                payload[3 + row] = MapColorRemap.remap(colors[row * columns + col]);
             }
             sendPacket(new com.github.dirtpowered.betatorelease.legacy164.packet.data.MapData164(
                     map.getMapId(), payload, this.dialect.mapLengthShort()));
