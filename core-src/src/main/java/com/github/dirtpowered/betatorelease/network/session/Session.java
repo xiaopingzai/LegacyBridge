@@ -67,13 +67,18 @@ public class Session extends SimpleChannelInboundHandler<Packet<?>> {
         chunk.getBlocks().set(x & 15, rawY & 15, z & 15, state);
     }
 
-    /** 玩家 rawY 触达窗口边缘时滚动 32 格，并在已有区块时重发当前窗口切片。 */
+    /** 玩家 rawY 触达窗口边缘时滚动 32 格，并在已有区块时重发当前窗口切片，再把玩家按新坐标重定位。 */
     public void updateWindowForRawY(double rawY) {
         if (windowChunks == null) return;
         final int nb = BetaHeightShift.desiredBase(this.windowBaseRaw, rawY);
         if (nb == this.windowBaseRaw) return;
         setWindowBaseRaw(nb);
         resendWindowChunks();
+        // 窗口平移后客户端坐标系整体变了（display = raw − base）：按新坐标把玩家位置重发一次（同传送包做法）。
+        final com.github.dirtpowered.betaprotocollib.utils.Location loc = this.betaPlayer.getLocation();
+        final double stance = rawY + 1.62D;
+        sendPacket(new com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3PlayerLookMovePacketData(
+                loc.getX(), rawY, stance, loc.getZ(), loc.getYaw(), loc.getPitch(), this.betaPlayer.isOnGround()));
     }
 
     /** 仅切换窗口底边（不发区块），由位置翻译器在发送传送包与临时支撑方块之后再重发。 */

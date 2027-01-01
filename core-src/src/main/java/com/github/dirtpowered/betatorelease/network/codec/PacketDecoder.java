@@ -24,6 +24,40 @@ public class PacketDecoder extends ReplayingDecoder<Packet<?>> {
 
         final boolean alpha = Boolean.TRUE.equals(context.channel().attr(LegacyFlags.ALPHA_CLIENT).get());
 
+        if (alpha && packetId == 0x0E) {
+            // Alpha 1.2.6 的挖掘状态码和 b1.7.3 不同：0=开始挖、1=挖掘中每 tick 上报、2=松手取消、3=方块挖掉。
+            // b1.7.3：0=开始、1=取消、2=挖掉。这里 0→0、3→2；1（进度心跳）和 2（取消）不用发给服务端。
+            int status = buffer.readByte();
+            int x = buffer.readInt();
+            int y = buffer.readByte();
+            int z = buffer.readInt();
+            int face = buffer.readByte();
+            if (status == 0) {
+                list.add(new com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3BlockDigPacketData(x, y, z, face, 0));
+            } else if (status == 3) {
+                list.add(new com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3BlockDigPacketData(x, y, z, face, 2));
+            } else {
+                Main.LOGGER.debug("[Alpha] 挖掘状态 {}（x{} y{} z{} f{}）不发服务端", status, x, y, z, face);
+            }
+            return;
+        }
+
+        if (alpha && packetId == 0x0F) {
+            // Alpha 1.2.6 的 0x0F（放置方块）是 12 字节：short 物品id、int x、byte y、int z、byte 朝向。
+            // b1.7.3 的是 15 字节（字段顺序不同：int x、byte y、int z、byte 朝向、short 物品id、byte 数量、short 耐久），
+            // 按 b1.7.3 读会多吃 3 字节导致整条流错位。
+            short itemId = buffer.readShort();
+            int x = buffer.readInt();
+            int y = buffer.readByte();
+            int z = buffer.readInt();
+            int face = buffer.readByte();
+            Main.LOGGER.debug("[Alpha] 放置方块 item={} at {}/{}/{} face={}", itemId, x, y, z, face);
+            list.add(new com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3BlockPlacePacketData(
+                    x, y, z, face, itemId < 0 ? null
+                    : new com.github.dirtpowered.betaprotocollib.data.BetaItemStack(itemId & 0xFFFF, 1, 0)));
+            return;
+        }
+
         if (alpha && packetId == 0x03) {
             // Alpha 1.2.6 的聊天是 Java writeUTF（2 字节字节长度 + modified UTF-8），
             // b1.7.3 的 0x03 是 UTF-16BE（每字符 2 字节）；按 b1.7.3 读会错位。

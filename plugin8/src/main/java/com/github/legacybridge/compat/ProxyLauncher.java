@@ -18,9 +18,9 @@ import java.security.MessageDigest;
  */
 public class ProxyLauncher {
     /** 3.0.38 起组件自动下载：翻译核心 / ViaProxy 的豆包 CDN 镜像 ID 及 MD5；3.0.45 起 ViaProxy 组件升到 3.5.1（支持 26.4.1）。 */
-    private static final String CDN_PROXY_ID = "0PzVm2JVmk";
+    private static final String CDN_PROXY_ID = "zUasOW7WUk";
     private static final String CDN_VIAPROXY_ID = "BAqspyDSVi";
-    private static final String MD5_PROXY = "b17c0d1206dab8da05ee14070efbe6ed";
+    private static final String MD5_PROXY = "8c2b3ce5335cfeaf7c4fe81d5e2fedf0";
     private static final String MD5_VIAPROXY = "95227c759681befdcf93aaa3aef45bd5";
     private static final String RELEASE_BASE = "https://github.com/xiaopingzai/LegacyBridge/releases/download/v";
     private static final String PROXY_PREFIX = "https://gh-proxy.com/";

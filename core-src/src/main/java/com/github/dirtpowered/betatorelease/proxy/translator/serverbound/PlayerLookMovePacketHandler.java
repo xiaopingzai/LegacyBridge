@@ -28,6 +28,7 @@ public class PlayerLookMovePacketHandler implements BetaToModernHandler<V1_7_3Pl
         if (y > 0) {
             player.updateLocation(x, y, z, yaw, pitch);
             player.setOnGround(packetClass.isOnGround());
+            session.updateWindowForRawY(y);
         }
 
         if (y == -999.0D && stance == -999.0D && player.isInVehicle()) {

@@ -39,8 +39,11 @@ public final class BetaHeightShift {
     /** 下行：raw 坐标 → 老 Beta 客户端显示坐标（y - base）。 */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Packet<?> toClient(Packet<?> packet, int base) {
-        if (base == 0) return packet;
         final int fixed = base;
+        // 实体坐标包走未平移的协议坐标（服务端 y），区块/玩家位置走 raw = 服务端 y + RAW_SHIFT，
+        // 所以实体类的平移量是 (base - RAW_SHIFT) 格（×32 定点）。base=0 时这一项也不为 0（RAW_SHIFT=64 时 = −64 格）。
+        final int entityDelta = (fixed - RAW_SHIFT) * 32;
+        if (base == 0 && entityDelta == 0) return packet;
         if (packet instanceof V1_7_3PlayerLookMovePacketData p) {
             p.setY(p.getY() - base);
             p.setStance(p.getStance() - base);
@@ -48,13 +51,17 @@ public final class BetaHeightShift {
             p.setY(p.getY() - base);
             p.setStance(p.getStance() - base);
         } else if (packet instanceof V1_7_3NamedEntitySpawnPacketData p) {
-            p.setY(p.getY() - fixed);
+            // 实体坐标包（1/32 格定点数）走的是未平移的协议坐标（服务端 y），
+            // 而区块/玩家位置走的是 raw = 服务端 y + RAW_SHIFT；所以要减去 (base - RAW_SHIFT)*32。
+            p.setY(p.getY() - entityDelta);
         } else if (packet instanceof V1_7_3MobSpawnPacketData p) {
-            p.setY(p.getY() - fixed);
+            p.setY(p.getY() - entityDelta);
         } else if (packet instanceof V1_7_3VehicleSpawnPacketData p) {
-            p.setY(p.getY() - fixed);
+            p.setY(p.getY() - entityDelta);
         } else if (packet instanceof V1_7_3EntityTeleportPacketData p) {
-            p.setY(p.getY() - fixed);
+            p.setY(p.getY() - entityDelta);
+        } else if (packet instanceof V1_7_3ThunderboltPacketData p) {
+            p.setY(p.getY() - entityDelta);
         } else if (packet instanceof V1_7_3PaintingPacketData p) {
             p.setY(p.getY() - base);
         } else if (packet instanceof V1_7_3BlockChangePacketData p) {

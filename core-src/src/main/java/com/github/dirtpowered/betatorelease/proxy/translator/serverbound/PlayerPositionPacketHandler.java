@@ -24,6 +24,7 @@ public class PlayerPositionPacketHandler implements BetaToModernHandler<V1_7_3Pl
         if (y > 0) {
             player.updateLocation(x, y, z);
             player.setOnGround(packetClass.isOnGround());
+            session.updateWindowForRawY(y);
         }
         session.getModernClient().sendModernPacket(new ClientPlayerPositionPacket(onGround, x, y, z));
     }
