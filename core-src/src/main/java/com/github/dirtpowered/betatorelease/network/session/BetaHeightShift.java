@@ -36,6 +36,14 @@ public final class BetaHeightShift {
         return Math.min(MAX_BASE, base);
     }
 
+    /**
+     * 老客户端的世界只有 y 0..127。显示坐标落在这个范围外的生物 / 载具 / 玩家别下发：
+     * Alpha 1.2.6 会把负的 y 绕到天上画出来（实测服务端 y=−40 的僵尸显示成“天上的僵尸”）。
+     */
+    private static boolean inWindow(int fixedY) {
+        return fixedY >= 0 && fixedY <= 127 * 32;
+    }
+
     /** 下行：raw 坐标 → 老 Beta 客户端显示坐标（y - base）。 */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static Packet<?> toClient(Packet<?> packet, int base) {
@@ -56,10 +64,13 @@ public final class BetaHeightShift {
             p.setStance(p.getStance() - base);
         } else if (packet instanceof V1_7_3NamedEntitySpawnPacketData p) {
             p.setY(p.getY() - shiftedDelta);
+            return inWindow(p.getY()) ? packet : null;
         } else if (packet instanceof V1_7_3MobSpawnPacketData p) {
             p.setY(p.getY() - unshiftedDelta);
+            return inWindow(p.getY()) ? packet : null;
         } else if (packet instanceof V1_7_3VehicleSpawnPacketData p) {
             p.setY(p.getY() - shiftedDelta);
+            return inWindow(p.getY()) ? packet : null;
         } else if (packet instanceof V1_7_3EntityTeleportPacketData p) {
             p.setY(p.getY() - unshiftedDelta);
         } else if (packet instanceof V1_7_3ThunderboltPacketData p) {

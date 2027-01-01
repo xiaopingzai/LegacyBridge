@@ -181,7 +181,9 @@ public class Session extends SimpleChannelInboundHandler<Packet<?>> {
     public void sendPacket(Packet<?> packet) {
         final boolean alpha = Boolean.TRUE.equals(
                 this.channel.attr(com.github.dirtpowered.betatorelease.legacy164.codec.LegacyFlags.ALPHA_CLIENT).get());
-        BetaHeightShift.toClient(packet, this.windowBaseRaw);
+        if (BetaHeightShift.toClient(packet, this.windowBaseRaw) == null) {
+            return;
+        }
         if (alpha && sendToAlpha(packet)) {
             return;
         }
