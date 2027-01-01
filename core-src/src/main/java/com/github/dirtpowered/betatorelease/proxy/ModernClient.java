@@ -7,6 +7,8 @@ import com.github.dirtpowered.betatorelease.proxy.session.HAProxySessionFactory;
 import com.github.dirtpowered.betatorelease.proxy.translator.ModernToBetaHandler;
 import com.github.steveice10.mc.protocol.MinecraftConstants;
 import com.github.steveice10.mc.protocol.MinecraftProtocol;
+import com.github.steveice10.mc.protocol.LegacyGateProtocol;
+import com.github.steveice10.mc.protocol.packet.ingame.server.ServerJoinGamePacket;
 import com.github.steveice10.packetlib.Client;
 import com.github.steveice10.packetlib.SessionFactory;
 import com.github.steveice10.packetlib.event.session.ConnectedEvent;
@@ -30,7 +32,7 @@ public class ModernClient {
     }
 
     public void connect(Session session) {
-        MinecraftProtocol protocol = new MinecraftProtocol(betaSession.getPlayerName());
+        LegacyGateProtocol protocol = new LegacyGateProtocol(betaSession.getPlayerName());
         SessionFactory sessionFactory = getSessionFactory(session);
 
         client = new Client(server.getConfiguration().getRemoteAddress(), server.getConfiguration().getRemotePort(), protocol, sessionFactory);
@@ -38,7 +40,12 @@ public class ModernClient {
             @Override
             public void packetReceived(PacketReceivedEvent event) {
                 if (event.getPacket() instanceof ServerKeepAlivePacket ka) {
-                    Main.LOGGER.info("[KA] recv id={} t={}", ka.getPingId(), System.currentTimeMillis());
+                    Main.LOGGER.info("[KA] recv id={} t={}{}", ka.getPingId(), System.currentTimeMillis(),
+                            protocol.isJoinSeen() ? "" : " (进入世界前，跳过应答)");
+                }
+                if (event.getPacket() instanceof ServerJoinGamePacket && !protocol.isJoinSeen()) {
+                    protocol.markJoinSeen();
+                    Main.LOGGER.info("[KA] 已进入世界，心跳恢复应答");
                 }
                 /* Modern -> Beta */
                 processPacket(event.getPacket());

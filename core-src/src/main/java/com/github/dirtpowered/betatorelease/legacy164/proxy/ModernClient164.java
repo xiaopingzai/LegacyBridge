@@ -4,6 +4,8 @@ import com.github.dirtpowered.betatorelease.Main;
 import com.github.dirtpowered.betatorelease.Server;
 import com.github.dirtpowered.betatorelease.legacy164.session.Legacy164Session;
 import com.github.steveice10.mc.protocol.MinecraftProtocol;
+import com.github.steveice10.mc.protocol.LegacyGateProtocol;
+import com.github.steveice10.mc.protocol.packet.ingame.server.ServerJoinGamePacket;
 import com.github.steveice10.packetlib.Client;
 import com.github.steveice10.packetlib.event.session.ConnectedEvent;
 import com.github.steveice10.packetlib.event.session.DisconnectedEvent;
@@ -38,13 +40,21 @@ public class ModernClient164 {
     }
 
     public void connect() {
-        final MinecraftProtocol protocol = new MinecraftProtocol(session.getPlayerName());
+        final LegacyGateProtocol protocol = new LegacyGateProtocol(session.getPlayerName());
         client = new Client(server.getConfiguration().getRemoteAddress(),
                 server.getConfiguration().getRemotePort(), protocol, new TcpSessionFactory());
 
         client.getSession().addListener(new SessionAdapter() {
             @Override
             public void packetReceived(PacketReceivedEvent event) {
+                if (event.getPacket() instanceof ServerKeepAlivePacket ka) {
+                    Main.LOGGER.debug("[1.6.4][KA] recv id={}{}", ka.getPingId(),
+                            protocol.isJoinSeen() ? "" : " (进入世界前，跳过应答)");
+                }
+                if (event.getPacket() instanceof ServerJoinGamePacket && !protocol.isJoinSeen()) {
+                    protocol.markJoinSeen();
+                    Main.LOGGER.debug("[1.6.4][KA] 已进入世界，心跳恢复应答");
+                }
                 session.handleModernPacket(event.getPacket());
             }
 
