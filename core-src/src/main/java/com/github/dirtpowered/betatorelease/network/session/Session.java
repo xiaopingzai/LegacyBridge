@@ -251,6 +251,12 @@ public class Session extends SimpleChannelInboundHandler<Packet<?>> {
         }
         if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3PickupSpawnPacketData p) {
             com.github.dirtpowered.betaprotocollib.data.BetaItemStack stack = p.getItemStack();
+            if (stack == null || !alphaItemIdValid(stack.getBlockId())) {
+                // Alpha 1.2.6 没有这个物品 id（b1.7.3 之后才加的，如骨头 352、染料 351）：客户端 dx.c[id] 为空，
+                // 渲染掉落物时 fp.b() 会空指针崩溃 —— 整条不发。
+                Main.LOGGER.debug("[Alpha] 掉落物 item={} 在 Alpha 1.2.6 不存在，跳过", stack == null ? -1 : stack.getBlockId());
+                return true;
+            }
             io.netty.buffer.ByteBuf out = alphaBuffer(0x15);
             out.writeInt(p.getEntityId());
             out.writeShort(stack == null ? 0 : stack.getBlockId());
@@ -347,7 +353,9 @@ public class Session extends SimpleChannelInboundHandler<Packet<?>> {
         out.writeInt(entityId);
         out.writeShort(slots.length);
         for (com.github.dirtpowered.betaprotocollib.data.BetaItemStack stack : slots) {
-            if (stack == null || stack.getBlockId() <= 0 || stack.getAmount() <= 0) {
+            if (stack == null || stack.getBlockId() <= 0 || stack.getAmount() <= 0
+                    || !alphaItemIdValid(stack.getBlockId())) {
+                // 背包里不认识的物品 id 也当空格：Alpha 客户端渲染物品图标时 dx.c[id] 为空会空指针崩溃。
                 out.writeShort(-1);
                 continue;
             }
@@ -374,6 +382,14 @@ public class Session extends SimpleChannelInboundHandler<Packet<?>> {
                 return;
             }
         }
+    }
+
+    /**
+     * Alpha 1.2.6 的物品 id 只有：0–255（方块物品）+ 256–350（dx 注册表 94 个）+ 2256 / 2257（两张唱片）。
+     * 其它 id 在客户端 dx.c[id] 是 null，渲染时 fp.b() 空指针崩溃。
+     */
+    public static boolean alphaItemIdValid(int id) {
+        return (id >= 0 && id <= 350) || id == 2256 || id == 2257;
     }
 
     /** 当前会话是否来自 Alpha 1.2.6 客户端。 */
