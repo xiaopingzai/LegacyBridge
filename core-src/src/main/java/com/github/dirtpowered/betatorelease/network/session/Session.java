@@ -174,6 +174,10 @@ public class Session extends SimpleChannelInboundHandler<Packet<?>> {
             // Alpha 1.2.6 的包 id 表只到 60，窗口/背包类包（100+）一律没有。
             "OpenWindowPacket", "CloseWindowPacket", "SetSlotPacket", "WindowItemsPacket"));
 
+    /** Alpha 客户端世界里“其他玩家”实体的 id 集合（NamedEntitySpawn 来的）：只有这些实体能收 Alpha 0x10 手持物品包——
+     *  Alpha 的 0x10 处理里会把实体强转成 eb（玩家），对骷髅/僵尸等怪物发这个包会 ClassCastException 直接把客户端弄崩。 */
+    private final Set<Integer> alphaPlayerIds = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
     /** Alpha 1.2.6 背包快照：现代服务端 window 0 的 45 个槽位（0 合成结果、1–4 合成格、5–8 护甲、9–35 背包、36–44 快捷栏）。 */
     private final com.github.dirtpowered.betaprotocollib.data.BetaItemStack[] alphaWindow =
             new com.github.dirtpowered.betaprotocollib.data.BetaItemStack[45];
@@ -214,6 +218,22 @@ public class Session extends SimpleChannelInboundHandler<Packet<?>> {
             }
             return true;
         }
+        // 其他玩家手持物品：Beta 0x05 EntityEquipment（槽位 0 = 主手）→ Alpha 0x10（int 实体 id + short 物品 id）。
+        // Alpha 的 0x10 处理 ib.a(eq) 会把该实体当前格子里的物品换成给定 id（0 = 空手）；
+        // 之前整条 EntityEquipment 被丢弃，所以 Alpha 里别的玩家永远空着手（连 1.6.4 玩家拿剑也看不到）。
+        if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3EntityEquipmentPacketData eq) {
+            if (eq.getSlot() == 0 && alphaPlayerIds.contains(eq.getEntityId())) {
+                final int item = eq.getItemId();
+                io.netty.buffer.ByteBuf out = alphaBuffer(0x10);
+                out.writeInt(eq.getEntityId());
+                out.writeShort(item > 0 && alphaItemIdValid(item) ? item : 0);
+                alphaFlush(out);
+            }
+            return true;
+        }
+        if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3EntityDestroyPacketData destroyed) {
+            this.alphaPlayerIds.remove(destroyed.getEntityId());
+        }
         if (ALPHA_DROP.contains(name)) {
             return true;
         }
@@ -237,6 +257,7 @@ public class Session extends SimpleChannelInboundHandler<Packet<?>> {
             return true;
         }
         if (packet instanceof com.github.dirtpowered.betaprotocollib.packet.Version_B1_7.data.V1_7_3NamedEntitySpawnPacketData p) {
+            this.alphaPlayerIds.add(p.getEntityId());
             io.netty.buffer.ByteBuf out = alphaBuffer(0x14);
             out.writeInt(p.getEntityId());
             writeUtf(out, p.getName() == null ? "" : p.getName());

@@ -5,6 +5,16 @@
 - 在线主页：https://xiaopingzai.github.io/LegacyBridge/
 - 下载：https://github.com/xiaopingzai/LegacyBridge/releases/latest
 
+## 3.0.56：其他玩家手持物品同步 + 收尾验收（其他玩家显示、闪电、下界试做回退）
+
+3.0.56 相对 3.0.55 的改动：
+
+- **新功能：Alpha 1.2.6 能看到其他玩家手里拿的东西了**。服务端发来的「其他玩家手持物品」之前整条被丢弃（Alpha 的 0x05 布局和 Beta 不同），现在转成 Alpha 自己的手持物品包（0x10：int 实体 id + short 物品 id）。只对玩家实体发（按 NamedEntitySpawn 的玩家 id 白名单；第一版没筛，怪物手里的弓/剑也会发，Alpha 收到会把怪物当玩家强转而崩溃），实体销毁时移出白名单。实测：1.6.4 玩家拿钻石剑，Alpha 1.2.6 里看到对方手握钻石剑。
+- **验收：其他玩家完整显示**（3.0.55 遗留）。1.6.4 玩家 Tester164 站到面前，Alpha 1.2.6 画面里人物、默认皮肤、头顶名字条、快捷栏上方名字标签都正常。
+- **验收：闪电**。Alpha 1.2.6 客户端协议里没有闪电包（包表 gk 里没有 0x47、最大只到 60），所以 Alpha 里不会出现闪电柱——客户端不支持，不是插件问题；`/summon lightning_bolt` 不报错，落点火焰与伤害（近处玩家红闪）正常。
+- **试过让 Alpha 进下界，失败，已回退**：切维度时重发 0x01 登录应答（维度 −1）确实让客户端重建了下界世界并进入 “Downloading terrain”，但 Alpha 只会在首次连服时关掉这个等待界面，之后一直停在该界面被服务端以 floating too long 踢出；属客户端限制，保持“不能切维度”的说明，实验代码已全部回退。
+- 翻译核心变了（8,134,162 字节）；ViaProxy 组件仍是 3.5.1（MD5 不变，3.0.45 – 3.0.55 的组件可直接沿用）；兼容补丁不变；从 3.0.55 升级直接替换插件 jar 重启即可。
+
 ## 3.0.55：修好 Alpha 1.2.6 里船 / 矿车 / TNT / 其他玩家看不到
 
 3.0.55 相对 3.0.54 的改动：
@@ -164,8 +174,8 @@ plugins/
 ```
 
 - 只需要把插件 jar 放进 `plugins/`。缺 ViaProxy 时插件会自己下载：自定义地址（若有）→ 豆包 CDN 镜像 → GitHub 加速代理 `gh-proxy.com` → GitHub 原站；豆包 CDN 打不开或卡住（连接 8 秒、30 秒无新数据）会自动切到 `gh-proxy.com`（新发布文件代理偶尔先回 404，会隔 2 秒重试一次），校验 MD5 后存到 `plugins/LegacyBridge/` 并拉起。
-- 离线环境想手动放：下 `LegacyBridge-3.0.55-ViaProxy.jar` 放进 `plugins/LegacyBridge/` 即可。目录里已有的 3.0.45 – 3.0.54 组件内容与 3.0.55 完全一致（MD5 相同），插件直接沿用；3.0.44 及更早的旧 ViaProxy 组件（文件名以 `-ViaProxy.jar` 结尾）会被自动认出并换成新版，下载不到时才会暂时沿用旧版。
-- 从 3.0.35 – 3.0.54 升级：直接替换插件 jar 重启，旧的 ViaProxy 组件不用删，插件会沿用 3.0.45 – 3.0.54 的组件或自动换成新版。
+- 离线环境想手动放：下 `LegacyBridge-3.0.56-ViaProxy.jar` 放进 `plugins/LegacyBridge/` 即可。目录里已有的 3.0.45 – 3.0.55 组件内容与 3.0.56 完全一致（MD5 相同），插件直接沿用；3.0.44 及更早的旧 ViaProxy 组件（文件名以 `-ViaProxy.jar` 结尾）会被自动认出并换成新版，下载不到时才会暂时沿用旧版。
+- 从 3.0.35 – 3.0.55 升级：直接替换插件 jar 重启，旧的 ViaProxy 组件不用删，插件会沿用 3.0.45 – 3.0.55 的组件或自动换成新版。
 - `config.yml` 的 `auto-download-components: true` 可关闭自动下载，`component-download-urls: []` 可指定自己的镜像地址。
 - 本机需要有 Java 17 以上（翻译核心是单独的 Java 17 进程；服务端本身用 Java 8 也行，在 `config.yml` 的 `java-path` 指到 Java 17 即可）。
 - 不需要另装 ViaVersion / ViaBackwards 插件；面板仍然只放行服务端主端口，组件只监听 `127.0.0.1`。
@@ -175,19 +185,19 @@ plugins/
 GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release 完全一致（MD5 相同）：
 
 - 插件本体（五个核心内容相同，按自己用的核心选一个）：
-  - Paper：https://aka.doubaocdn.com/s/CHcq87KVVm
-  - Spigot：https://aka.doubaocdn.com/s/GF7YCCtZFj
-  - CraftBukkit：https://aka.doubaocdn.com/s/vQvXm0jqz0
-  - Purpur：https://aka.doubaocdn.com/s/AKM066cDYh
-  - Folia：https://aka.doubaocdn.com/s/uPiVbwdxLf
-- 翻译核心 `LegacyBridge-3.0.55-Proxy.jar`（8 MB，插件已内置，一般不用单独下）：https://aka.doubaocdn.com/s/bGVuLg9tZN
-- ViaProxy 组件 `LegacyBridge-3.0.55-ViaProxy.jar`（53.2 MB，唯一需要下载的组件）：https://aka.doubaocdn.com/s/BVu0taxXhA
-- 完整包 `LegacyBridge-3.0.55-Full.zip`（57.0 MB）：https://aka.doubaocdn.com/s/8Py5lmqDyV
-- 源码 `LegacyBridge-3.0.55-source.zip`（60.1 MB）：https://aka.doubaocdn.com/s/Xpkd8F72R4
+  - Paper：https://aka.doubaocdn.com/s/Gykn7jUq5a
+  - Spigot：https://aka.doubaocdn.com/s/pURiUAW0Ur
+  - CraftBukkit：https://aka.doubaocdn.com/s/dreE3YTQng
+  - Purpur：https://aka.doubaocdn.com/s/BkGw9dWZJ3
+  - Folia：https://aka.doubaocdn.com/s/YmkLrWW7QR
+- 翻译核心 `LegacyBridge-3.0.56-Proxy.jar`（8 MB，插件已内置，一般不用单独下）：https://aka.doubaocdn.com/s/ZVKM9l65qf
+- ViaProxy 组件 `LegacyBridge-3.0.56-ViaProxy.jar`（53.2 MB，唯一需要下载的组件）：https://aka.doubaocdn.com/s/BVu0taxXhA
+- 完整包 `LegacyBridge-3.0.56-Full.zip`（57.0 MB）：https://aka.doubaocdn.com/s/ytSveROuxJ
+- 源码 `LegacyBridge-3.0.56-source.zip`（60.1 MB）：https://aka.doubaocdn.com/s/PLACEHOLDER_SRC
 
 **GitHub 加速代理**：如果豆包 CDN 或 GitHub 都慢，在任意 GitHub 下载链接前加上 `https://gh-proxy.com/` 即可（第三方节点，实测 53 MB 的 ViaProxy 约 8 秒下完，MD5 一致）。例如：
 
-`https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.55/LegacyBridge-3.0.55-Paper.jar`
+`https://gh-proxy.com/https://github.com/xiaopingzai/LegacyBridge/releases/download/v3.0.56/LegacyBridge-3.0.56-Paper.jar`
 
 该节点可能随时失效；失效时到 https://www.moretools.app/zh-CN/github-proxy 换一个可用节点，同样把原 GitHub 链接粘进去。
 
@@ -227,9 +237,12 @@ GitHub 打不开或很慢时，用下面的豆包 CDN 直链，文件与 Release
 
 3.0.53 在 Paper 26.4.1 实测：用 3.0.52 的 plugins 目录直接替换插件 jar 重启（`Enabling LegacyBridge v3.0.53`）；Alpha 1.2.6 客户端在 (5.5, −40, 5.5) 刷僵尸：3.0.52 出现在天上，3.0.53 不再出现；`/summon cow 3.5 62 3.5` 牛正常显示（详见 `docs/3.0.53回归记录.md`）。
 
-3.0.54 在 Paper 26.4.1 实测：用 3.0.53 的 plugins 目录直接替换插件 jar 重启（`Enabling LegacyBridge v3.0.54`）；Alpha 1.2.6 客户端 `/summon skeleton` 后 `/kill @e[type=skeleton]`（掉骨头 352）：修复前客户端崩溃，修复后正常不崩（`proxy.log` 多条 `掉落物 item=352 在 Alpha 1.2.6 不存在，跳过`），合法掉落（皮革等）照常（详见 `docs/3.0.55回归记录.md`）。
+3.0.54 在 Paper 26.4.1 实测：用 3.0.53 的 plugins 目录直接替换插件 jar 重启（`Enabling LegacyBridge v3.0.54`）；Alpha 1.2.6 客户端 `/summon skeleton` 后 `/kill @e[type=skeleton]`（掉骨头 352）：修复前客户端崩溃，修复后正常不崩（`proxy.log` 多条 `掉落物 item=352 在 Alpha 1.2.6 不存在，跳过`），合法掉落（皮革等）照常（详见 `docs/3.0.56回归记录.md`）。
 
-3.0.55 在 Paper 26.4.1 实测：用 3.0.54 的 plugins 目录直接替换插件 jar 重启（`Enabling LegacyBridge v3.0.55`）；Alpha 1.2.6 官方客户端 `/summon oak_boat 3.5 62 3.5` 石坑里出现木船、`/summon minecart` 矿车可见、`/summon tnt` 着火 TNT 可见、`/summon cow` 牛照常显示（详见 `docs/3.0.55回归记录.md`）。
+3.0.55 在 Paper 26.4.1 实测：用 3.0.54 的 plugins 目录直接替换插件 jar 重启（`Enabling LegacyBridge v3.0.55`）；Alpha 1.2.6 官方客户端 `/summon oak_boat 3.5 62 3.5` 石坑里出现木船、`/summon minecart` 矿车可见、`/summon tnt` 着火 TNT 可见、`/summon cow` 牛照常显示（详见 `docs/3.0.56回归记录.md`）。
+
+
+3.0.56 在 Paper 26.4.1 实测：用 3.0.55 的 plugins 目录直接替换插件 jar 重启（`Enabling LegacyBridge v3.0.56`）；Alpha 1.2.6 官方客户端 + 1.6.4 官方客户端 Tester164 同时在线：Tester164 站面前人物完整显示；`item replace ... weapon.mainhand with diamond_sword` 后 Alpha 端看到对方手持钻石剑；`/summon lightning_bolt` 不报错、近处玩家受伤红闪（详见 `docs/3.0.56回归记录.md`）。
 
 
 ## 目录
