@@ -72,7 +72,10 @@ public final class BetaHeightShift {
             p.setY(p.getY() - shiftedDelta);
             return inWindow(p.getY()) ? packet : null;
         } else if (packet instanceof V1_7_3EntityTeleportPacketData p) {
-            p.setY(p.getY() - unshiftedDelta);
+            // 实体传送也被 1.17→1.16.4 补丁 +64 平移过（实测：船的 EntityTeleport c=4021=125.66 → 服务端 y 61.66+64），
+            // 之前按“未平移”算导致客户端把船一路传送到 125 格天上。现在按平移类减 base×32。
+            p.setY(p.getY() - shiftedDelta);
+            return inWindow(p.getY()) ? packet : null;
         } else if (packet instanceof V1_7_3ThunderboltPacketData p) {
             p.setY(p.getY() - shiftedDelta);
         } else if (packet instanceof V1_7_3PaintingPacketData p) {
